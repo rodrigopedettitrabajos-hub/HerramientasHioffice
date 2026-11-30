@@ -206,6 +206,12 @@ func armarXlsx(cab []string, filas [][]string) ([]byte, error) {
 			if st == 0 {
 				st = estilo[v]
 			}
+			// Fechas como fecha de Excel, para que su filtro agrupe por año, mes y día
+			if d, err := time.Parse("2006-01-02", v); err == nil && s == 0 {
+				dias := d.Sub(time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC)).Hours() / 24
+				hoja.WriteString(`<c r="` + col(i) + strconv.Itoa(n) + `" s="5"><v>` + strconv.Itoa(int(dias)) + `</v></c>`)
+				continue
+			}
 			hoja.WriteString(`<c r="` + col(i) + strconv.Itoa(n) + `" t="inlineStr" s="` + strconv.Itoa(st) + `"><is><t xml:space="preserve">` + xmlEsc(v) + `</t></is></c>`)
 		}
 		hoja.WriteString(`</row>`)
@@ -224,7 +230,7 @@ func armarXlsx(cab []string, filas [][]string) ([]byte, error) {
 		{"xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Clientes" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Clientes!$A$1:$` + col(len(cab)-1) + `$` + strconv.Itoa(len(filas)+1) + `</definedName></definedNames></workbook>`},
 		{"xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
 		{"xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
-			relleno("C6EFCE") + relleno("BDD7EE") + relleno("FFEB9C") + `</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" applyFont="1"/><xf fillId="2" applyFill="1"/><xf fillId="3" applyFill="1"/><xf fillId="4" applyFill="1"/></cellXfs></styleSheet>`},
+			relleno("C6EFCE") + relleno("BDD7EE") + relleno("FFEB9C") + `</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/><xf fontId="1" applyFont="1"/><xf fillId="2" applyFill="1"/><xf fillId="3" applyFill="1"/><xf fillId="4" applyFill="1"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>`},
 		{"xl/worksheets/sheet1.xml", hoja.String()},
 	}
 	var buf bytes.Buffer
