@@ -1828,8 +1828,10 @@ async function cliApi(url, opts){
   const r = await fetch(url, Object.assign({ cache: 'no-store' }, opts, { headers: Object.assign({ 'X-Helper-Token': HELPER.token }, (opts || {}).headers) }));
   return r.json();
 }
+const CLI_COLOR = { 'Solo Cloud': 'background:#d8f3dc;color:#1b5e20;border:1px solid #81c784', 'Solo Manager': 'background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd', 'En los 2': 'background:#fef3c7;color:#78350f;border:1px solid #fcd34d' };
 function cliTabla(cab, filas){
-  return '<div class="cfg-wrap"><table class="cfg"><tr>' + cab.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + filas.map(f => '<tr>' + f.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></div>';
+  const td = c => CLI_COLOR[c] ? '<td><span style="' + CLI_COLOR[c] + ';border-radius:6px;padding:2px 8px;white-space:nowrap">' + esc(c) + '</span></td>' : '<td>' + esc(c) + '</td>';
+  return '<div class="cfg-wrap"><table class="cfg"><tr>' + cab.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + filas.map(f => '<tr>' + f.map(td).join('') + '</tr>').join('') + '</table></div>';
 }
 function cliCsv(cab, filas, nombre){
   const q = v => /[";\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
