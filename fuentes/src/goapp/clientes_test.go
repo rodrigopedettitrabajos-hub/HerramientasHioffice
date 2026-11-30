@@ -36,12 +36,12 @@ func TestLeerXlsx(t *testing.T) {
 }
 
 func TestArmarXlsx(t *testing.T) {
-	b, err := armarXlsx([]string{"Nombre", "Dónde está"}, [][]string{{"A & B", "Solo Cloud"}, {"C", "En los 2"}})
+	b, err := armarXlsx([]string{"Nombre", "Dónde está"}, [][]string{{"A & B", "Solo Cloud"}, {"C", "En los 2"}, {"2017-06-15", ""}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	f, err := leerXlsx(b)
-	if err != nil || len(f) != 3 || f[1][0] != "A & B" || f[2][1] != "En los 2" {
+	if err != nil || len(f) != 4 || f[1][0] != "A & B" || f[2][1] != "En los 2" || f[3][0] != "42901" {
 		t.Fatal(err, f)
 	}
 	zr, _ := zip.NewReader(bytes.NewReader(b), int64(len(b)))
