@@ -1872,21 +1872,23 @@ function cliComparar(filas){
     for (const r of [c.r1, c.r2]) if (r && !porRut.has(r)) porRut.set(r, c);
     for (const n of [c.n, c.nc]) if (n && !porNom.has(n)) porNom.set(n, c);
   }
-  return filas.slice(h + 1).filter(f => (f[ic] || '').trim()).map(f => {
+  const usados = new Set();
+  const cloud = filas.slice(h + 1).filter(f => (f[ic] || '').trim()).map(f => {
     const nom = f[ic] || '', rut = f[in_] || '', r = cliRut(rut), n = cliNorm(nom);
-    let c = r && porRut.get(r), est;
-    if (c) est = (c.n === n || c.nc === n) ? 'Coincide por RUT' : 'Coincide por RUT, otro nombre';
-    else if ((c = porNom.get(n))) est = 'Sólo coincide el nombre';
-    else est = 'No está en Manager';
-    return [idi >= 0 ? f[idi] || '' : '', id >= 0 ? f[id] || '' : '', nom, rut, ib >= 0 ? f[ib] || '' : '', est, c ? c.cod : '', c ? c.nombre : '', c ? (c.cif || c.nif20) : ''];
+    let c = r && porRut.get(r), como = '';
+    if (c) como = (c.n === n || c.nc === n) ? 'Por RUT' : 'Por RUT, otro nombre';
+    else if ((c = porNom.get(n))) como = 'Por nombre';
+    if (c) usados.add(c);
+    return [idi >= 0 ? f[idi] || '' : '', id >= 0 ? f[id] || '' : '', nom, rut, ib >= 0 ? f[ib] || '' : '', c ? 'En los 2' : 'Solo Cloud', como, c ? c.cod : '', c ? c.nombre : '', c ? (c.cif || c.nif20) : ''];
   }).sort((a, b) => a[0].localeCompare(b[0], 'es') || a[2].localeCompare(b[2], 'es'));   // agrupado por distribuidor
+  return cloud.concat(CLI.lista.filter(c => !usados.has(c)).map(c => ['', '', '', '', '', 'Solo Manager', '', c.cod, c.nombre, c.cif || c.nif20]));
 }
-const CLI_CAB = ['Distribuidor', 'ID cloud', 'Cliente (cloud)', 'NIF (cloud)', 'Fecha borrado (cloud)', 'Resultado', 'Código Manager', 'Nombre Manager', 'RUT Manager'];
+const CLI_CAB = ['Distribuidor', 'ID cloud', 'Cliente (cloud)', 'NIF (cloud)', 'Fecha borrado (cloud)', 'Dónde está', 'Cómo coincide', 'Código Manager', 'Nombre Manager', 'RUT Manager'];
 function cliPintar(){
-  const filtro = $('cliFil') ? $('cliFil').value : 'No está en Manager';
+  const filtro = $('cliFil') ? $('cliFil').value : 'Solo Cloud';
   const dis = $('cliDis') ? $('cliDis').value : '', base = dis ? CLI.cmp.filter(x => x[0] === dis) : CLI.cmp;
   const est = {}; base.forEach(f => est[f[5]] = (est[f[5]] || 0) + 1);
-  const opts = ['Todos', 'Coincide por RUT', 'Coincide por RUT, otro nombre', 'Sólo coincide el nombre', 'No está en Manager'];
+  const opts = ['Todos', 'En los 2', 'Solo Cloud', 'Solo Manager'];
   const f = filtro === 'Todos' ? base : base.filter(x => x[5] === filtro);
   $('cliCmp').innerHTML = '<div class="row" style="margin-top:10px"><label>Mostrar<select id="cliFil">' + opts.map(o => '<option value="' + o + '"' + (o === filtro ? ' selected' : '') + '>' + o + ' (' + (o === 'Todos' ? base.length : est[o] || 0) + ')</option>').join('') + '</select></label><label>Distribuidor<select id="cliDis"><option value="">Todos</option>' + [...new Set(CLI.cmp.map(x => x[0]))].map(d => '<option value="' + esc(d) + '"' + (d === dis ? ' selected' : '') + '>' + esc(d || '(sin distribuidor)') + '</option>').join('') + '</select></label><button id="cliCsv">Descargar CSV de lo que se muestra</button></div>' + cliTabla(CLI_CAB, f.slice(0, 500)) + (f.length > 500 ? '<div style="font-size:13px;color:var(--muted)">Se muestran 500 de ' + f.length + '; el CSV las trae todas.</div>' : '');
   $('cliFil').onchange = $('cliDis').onchange = () => cliPintar();
