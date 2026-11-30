@@ -57,7 +57,11 @@ func handleClientes(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
-		writeJSON(w, 200, map[string]string{"error": "No se pudo conectar a la base: " + err.Error()})
+		msg := "No se pudo conectar a la base: " + err.Error()
+		if strings.Contains(q.Servidor, `\`) {
+			msg += ". Si el nombre de la instancia no responde, prueba con IP y puerto (por ejemplo 192.168.1.10,1433)."
+		}
+		writeJSON(w, 200, map[string]string{"error": msg})
 		return
 	}
 	rows, err := db.QueryContext(ctx, "SELECT CODCLIENTE, NOMBRECLIENTE, NOMBRECOMERCIAL, CIF, NIF20 FROM CLIENTES ORDER BY CODCLIENTE")
