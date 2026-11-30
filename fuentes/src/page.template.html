@@ -173,7 +173,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 </section>
 <section id="cliCmpBox" class="hidden">
 <h2><span class="n">3</span>Comparar con el Excel de clientes del cloud</h2>
-<p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel exportado de la lista de clientes del cloud. Compara sólo por RUT (NIF del cloud = CIF de Manager, sin puntos ni guiones). El cloud no tiene nombre fiscal; los clientes de Manager sin RUT cargado no se muestran.</p>
+<p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel exportado de la lista de clientes del cloud. Sólo toma los clientes de los servidores Uruguay01 a Uruguay05 que no son demo. Compara sólo por RUT (NIF del cloud = CIF de Manager, sin puntos ni guiones). El cloud no tiene nombre fiscal; los clientes de Manager sin RUT cargado no se muestran.</p>
 <div class="drop" id="dropCli"><b>Arrastra aquí el Excel (.xlsx)</b> o haz clic<input type="file" id="fileCli" accept=".xlsx" hidden></div>
 <div id="cliCmp"></div>
 </section>
@@ -1868,11 +1868,12 @@ $('cliQ').oninput = () => {
 function cliComparar(filas){
   const h = filas.findIndex(f => f.includes('Cliente') && f.includes('NIF'));
   if (h < 0) throw new Error('No encontré las columnas «Cliente» y «NIF» en el Excel.');
-  const ic = filas[h].indexOf('Cliente'), in_ = filas[h].indexOf('NIF'), idi = filas[h].indexOf('Distribuidor');
+  const ic = filas[h].indexOf('Cliente'), in_ = filas[h].indexOf('NIF'), idi = filas[h].indexOf('Distribuidor'), isv = filas[h].indexOf('Servidores'), ide = filas[h].indexOf('Demo');
   const porRut = new Map(), porNom = new Map(), nomCloud = new Map(), usados = new Set();
   for (const c of CLI.lista) { if (c.r1 && !porRut.has(c.r1)) porRut.set(c.r1, c); if (c.nc && !porNom.has(c.nc)) porNom.set(c.nc, c); }
   // Sólo por RUT: los nombres varían entre el cloud y Manager. El nombre igual con otro RUT sólo se avisa.
-  const cloud = filas.slice(h + 1).filter(f => (f[ic] || '').trim()).map(f => {
+  const servidores = ['Uruguay01', 'Uruguay02', 'Uruguay03', 'Uruguay04', 'Uruguay05'];   // los únicos servidores del cloud que interesan
+  const cloud = filas.slice(h + 1).filter(f => (f[ic] || '').trim() && (isv < 0 || servidores.includes((f[isv] || '').trim())) && (ide < 0 || (f[ide] || '').trim() === 'No')).map(f => {
     const rut = f[in_] || '', c = porRut.get(cliRut(rut)), n = cliNorm(f[ic]), m = !c && porNom.get(n);
     if (c) usados.add(c);
     if (n && !nomCloud.has(n)) nomCloud.set(n, rut);
