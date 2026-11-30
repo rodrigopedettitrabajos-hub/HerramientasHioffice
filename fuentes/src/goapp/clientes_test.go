@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 )
@@ -31,5 +32,22 @@ func TestLeerXlsx(t *testing.T) {
 	f, err := leerXlsx(buf.Bytes())
 	if err != nil || len(f) != 2 || f[0][0] != "Cliente" || f[0][2] != "NIF" || f[1][1] != "Ñandú" || f[1][2] != "2179" {
 		t.Fatal(err, f)
+	}
+}
+
+func TestArmarXlsx(t *testing.T) {
+	b, err := armarXlsx([]string{"Nombre", "Dónde está"}, [][]string{{"A & B", "Solo Cloud"}, {"C", "En los 2"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := leerXlsx(b)
+	if err != nil || len(f) != 3 || f[1][0] != "A & B" || f[2][1] != "En los 2" {
+		t.Fatal(err, f)
+	}
+	zr, _ := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	h, _ := zr.Open("xl/worksheets/sheet1.xml")
+	x, _ := io.ReadAll(h)
+	if !bytes.Contains(x, []byte(`s="2"><is><t xml:space="preserve">Solo Cloud`)) {
+		t.Fatal("falta el color de Solo Cloud")
 	}
 }
