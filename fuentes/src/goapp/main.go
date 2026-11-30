@@ -504,6 +504,7 @@ func main() {
 	mux.HandleFunc("/__helper/novedades", guard(handleNovedades, true))
 	mux.HandleFunc("/__helper/clientes", guard(handleClientes, true))
 	mux.HandleFunc("/__helper/xlsx", guard(handleXlsx, true))
+	mux.HandleFunc("/__helper/xlsx-salida", guard(handleXlsxSalida, true))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	addr := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	log.Printf("Herramientas HiOffice en %s (datos: %s)", addr, dataDir)

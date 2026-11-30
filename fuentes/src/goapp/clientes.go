@@ -186,3 +186,76 @@ func leerXlsx(b []byte) ([][]string, error) {
 	}
 	return filas, nil
 }
+
+// Arma un .xlsx de una hoja con encabezado en negrita y autofiltro; las celdas «Solo Cloud», «Solo Manager» y «En los 2» van pintadas.
+func armarXlsx(cab []string, filas [][]string) ([]byte, error) {
+	estilo := map[string]int{"Solo Cloud": 2, "Solo Manager": 3, "En los 2": 4}
+	col := func(i int) string {
+		s := ""
+		for i++; i > 0; i = (i - 1) / 26 {
+			s = string(rune('A'+(i-1)%26)) + s
+		}
+		return s
+	}
+	var hoja bytes.Buffer
+	hoja.WriteString(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`)
+	fila := func(n int, vals []string, s int) {
+		hoja.WriteString(`<row r="` + strconv.Itoa(n) + `">`)
+		for i, v := range vals {
+			st := s
+			if st == 0 {
+				st = estilo[v]
+			}
+			hoja.WriteString(`<c r="` + col(i) + strconv.Itoa(n) + `" t="inlineStr" s="` + strconv.Itoa(st) + `"><is><t xml:space="preserve">` + xmlEsc(v) + `</t></is></c>`)
+		}
+		hoja.WriteString(`</row>`)
+	}
+	fila(1, cab, 1)
+	for i, f := range filas {
+		fila(i+2, f, 0)
+	}
+	hoja.WriteString(`</sheetData><autoFilter ref="A1:` + col(len(cab)-1) + strconv.Itoa(len(filas)+1) + `"/></worksheet>`)
+	relleno := func(rgb string) string {
+		return `<fill><patternFill patternType="solid"><fgColor rgb="FF` + rgb + `"/></patternFill></fill>`
+	}
+	partes := []struct{ n, c string }{
+		{"[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+		{"_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+		{"xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Clientes" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Clientes!$A$1:$` + col(len(cab)-1) + `$` + strconv.Itoa(len(filas)+1) + `</definedName></definedNames></workbook>`},
+		{"xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+		{"xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
+			relleno("C6EFCE") + relleno("BDD7EE") + relleno("FFEB9C") + `</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf/><xf fontId="1" applyFont="1"/><xf fillId="2" applyFill="1"/><xf fillId="3" applyFill="1"/><xf fillId="4" applyFill="1"/></cellXfs></styleSheet>`},
+		{"xl/worksheets/sheet1.xml", hoja.String()},
+	}
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	for _, p := range partes {
+		w, err := z.Create(p.n)
+		if err != nil {
+			return nil, err
+		}
+		io.WriteString(w, p.c)
+	}
+	if err := z.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func handleXlsxSalida(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Cab   []string
+		Filas [][]string
+	}
+	if r.Method != http.MethodPost || json.NewDecoder(io.LimitReader(r.Body, 100<<20)).Decode(&q) != nil || len(q.Cab) == 0 {
+		writeJSON(w, 400, map[string]string{"error": "petición inválida"})
+		return
+	}
+	b, err := armarXlsx(q.Cab, q.Filas)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Write(b)
+}
