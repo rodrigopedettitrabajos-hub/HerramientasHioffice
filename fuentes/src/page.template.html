@@ -146,11 +146,38 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div class="homegrid">
 <button class="hcard" data-go="cfe"><span class="ic">🧾</span><span><b>Lector de CFE</b><span class="d">Leer una carpeta de XML de comprobantes fiscales y exportarla a CSV o Excel.</span></span></button>
 <button class="hcard" data-go="liq"><span class="ic">∑</span><span><b>Unificador de liquidación</b><span class="d">Sumar el “No retenido” de una liquidación nueva al archivo de HiOffice por número de empleado.</span></span></button>
+<button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 </div>
 </div>
-<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="liq">Unificador de liquidación</button></nav>
+<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="liq">Unificador de liquidación</button><button data-tab="cli">Clientes en Manager</button></nav>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
 <div class="tab hidden" id="tab-liq"><iframe class="toolframe" id="frame-liq" title="Unificador de liquidación"></iframe></div>
+<div class="tab hidden" id="tab-cli">
+<section>
+<h2><span class="n">1</span>Conexión a la base de Manager</h2>
+<p style="font-size:13px;color:var(--muted);margin:0 0 10px">Sólo lee la tabla CLIENTES (código, nombre, nombre comercial, CIF y NIF20). Servidor como <code>192.168.1.10,1433</code> (IP y puerto) o <code>servidor\INSTANCIA</code>. Necesitas estar en la red de la oficina.</p>
+<div class="grid">
+<label>Servidor<input type="text" id="cliSrv" placeholder="192.168.1.10,1433"></label>
+<label>Base de datos<input type="text" id="cliBase" placeholder="Nombre de la base"></label>
+<label>Usuario<input type="text" id="cliUser" placeholder="sa"></label>
+<label>Contraseña<input type="password" id="cliPass" autocomplete="off"></label>
+</div>
+<label class="check"><input type="checkbox" id="cliRec" checked><span>Recordar en este equipo<small>Queda cifrada en la carpeta datos (sólo la puede leer tu usuario de Windows).</small></span></label>
+<div class="btns"><button id="cliGo">Conectar y traer clientes</button></div>
+<div id="cliMsg"></div>
+</section>
+<section id="cliBox" class="hidden">
+<h2><span class="n">2</span>Buscar por nombre o RUT</h2>
+<input type="text" id="cliQ" placeholder="Nombre, nombre comercial o RUT" style="width:100%">
+<div id="cliRes" style="margin-top:10px"></div>
+</section>
+<section id="cliCmpBox" class="hidden">
+<h2><span class="n">3</span>Comparar con el Excel de clientes del cloud</h2>
+<p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel exportado de la lista de clientes del cloud (columnas <b>Cliente</b> y <b>NIF</b>). Primero busca por RUT (en CIF y NIF20, sin puntos ni guiones) y si no, por nombre (sin mayúsculas ni tildes, en nombre y nombre comercial).</p>
+<div class="drop" id="dropCli"><b>Arrastra aquí el Excel (.xlsx)</b> o haz clic<input type="file" id="fileCli" accept=".xlsx" hidden></div>
+<div id="cliCmp"></div>
+</section>
+</div>
 <div class="tab hidden cols" id="tab-transform">
 
 
@@ -1791,6 +1818,91 @@ $('btnQuit').onclick = async () => {
   try { await fetch('/__helper/quit', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token } }); } catch(e){}
   document.body.innerHTML = '<main><h1>Herramientas HiOffice</h1><p class="lead">Programa cerrado. Ya puedes cerrar esta pestaña.</p></main>';
 };
+
+// ================= Clientes en Manager (SQL Server de ICG) =================
+const CLI = { lista: [], cmp: [] };
+// Sin tildes, puntos ni forma societaria final: «Pilates Pro S.A.S.» = «PILATES PRO»
+const cliNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[.,']/g, '').replace(/[^A-Z0-9]+/g, ' ').trim().replace(/ (SAS|SA|SRL|LTDA|SC|SOC)$/, '');
+const cliRut = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+async function cliApi(url, opts){
+  const r = await fetch(url, Object.assign({ cache: 'no-store' }, opts, { headers: Object.assign({ 'X-Helper-Token': HELPER.token }, (opts || {}).headers) }));
+  return r.json();
+}
+function cliTabla(cab, filas){
+  return '<div class="cfg-wrap"><table class="cfg"><tr>' + cab.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + filas.map(f => '<tr>' + f.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></div>';
+}
+function cliCsv(cab, filas, nombre){
+  const q = v => /[";\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  download(nombre, '﻿' + [cab, ...filas].map(f => f.map(q).join(';')).join('\r\n'), 'text/csv');
+}
+$('tabsNav').querySelector('[data-tab="cli"]').addEventListener('click', async function cargar(){
+  this.removeEventListener('click', cargar);
+  if (!HELPER.exe) { $('cliMsg').innerHTML = '<div class="msg warn">Esta herramienta necesita abrirse con Herramientas_HiOffice.exe.</div>'; return; }
+  const j = await cliApi('/__helper/secret?key=clientes');
+  if (j.value) { try { const c = JSON.parse(j.value); $('cliSrv').value = c.servidor || ''; $('cliBase').value = c.base || ''; $('cliUser').value = c.usuario || ''; $('cliPass').value = c.clave || ''; } catch(e){} }
+});
+document.querySelector('.hcard[data-go="cli"]').addEventListener('click', () => $('tabsNav').querySelector('[data-tab="cli"]').click());
+$('cliGo').onclick = async () => {
+  const q = { servidor: $('cliSrv').value.trim(), base: $('cliBase').value.trim(), usuario: $('cliUser').value.trim(), clave: $('cliPass').value };
+  $('cliMsg').innerHTML = '<div class="msg">Conectando…</div>'; $('cliGo').disabled = true;
+  try {
+    const j = await cliApi('/__helper/clientes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+    if (j.error) { $('cliMsg').innerHTML = '<div class="msg err">' + esc(j.error) + '</div>'; return; }
+    await cliApi('/__helper/secret?key=clientes', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value: $('cliRec').checked ? JSON.stringify(q) : '' }) });
+    CLI.lista = j.clientes.map(c => ({ cod: c[0], nombre: c[1], comercial: c[2], cif: c[3], nif20: c[4], n: cliNorm(c[1]), nc: cliNorm(c[2]), r1: cliRut(c[3]), r2: cliRut(c[4]) }));
+    $('cliMsg').innerHTML = '<div class="msg ok">' + CLI.lista.length.toLocaleString('es') + ' clientes leídos de ' + esc(q.base) + '.</div>';
+    $('cliBox').classList.remove('hidden'); $('cliCmpBox').classList.remove('hidden'); $('cliQ').oninput();
+  } catch(e){ $('cliMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+  finally { $('cliGo').disabled = false; }
+};
+$('cliQ').oninput = () => {
+  const t = cliNorm($('cliQ').value), r = cliRut($('cliQ').value);
+  if (!t) { $('cliRes').innerHTML = ''; return; }
+  const f = CLI.lista.filter(c => c.n.includes(t) || c.nc.includes(t) || (r.length >= 4 && (c.r1.includes(r) || c.r2.includes(r))));
+  $('cliRes').innerHTML = '<div style="font-size:13px;color:var(--muted)">' + f.length + ' encontrados' + (f.length > 200 ? ' (se muestran 200)' : '') + '</div>' +
+    cliTabla(['Código', 'Nombre', 'Nombre comercial', 'CIF', 'NIF20'], f.slice(0, 200).map(c => [c.cod, c.nombre, c.comercial, c.cif, c.nif20]));
+};
+// Busca cada fila del Excel en la base: primero por RUT, si no por nombre.
+function cliComparar(filas){
+  const h = filas.findIndex(f => f.includes('Cliente') && f.includes('NIF'));
+  if (h < 0) throw new Error('No encontré las columnas «Cliente» y «NIF» en el Excel.');
+  const ic = filas[h].indexOf('Cliente'), in_ = filas[h].indexOf('NIF'), id = filas[h].indexOf('ID'), ib = filas[h].indexOf('Fecha borrado');
+  const porRut = new Map(), porNom = new Map();
+  for (const c of CLI.lista) {
+    for (const r of [c.r1, c.r2]) if (r && !porRut.has(r)) porRut.set(r, c);
+    for (const n of [c.n, c.nc]) if (n && !porNom.has(n)) porNom.set(n, c);
+  }
+  return filas.slice(h + 1).filter(f => (f[ic] || '').trim()).map(f => {
+    const nom = f[ic] || '', rut = f[in_] || '', r = cliRut(rut), n = cliNorm(nom);
+    let c = r && porRut.get(r), est;
+    if (c) est = (c.n === n || c.nc === n) ? 'Coincide por RUT' : 'Coincide por RUT, otro nombre';
+    else if ((c = porNom.get(n))) est = 'Sólo coincide el nombre';
+    else est = 'No está en Manager';
+    return [id >= 0 ? f[id] || '' : '', nom, rut, ib >= 0 ? f[ib] || '' : '', est, c ? c.cod : '', c ? c.nombre : '', c ? (c.cif || c.nif20) : ''];
+  });
+}
+const CLI_CAB = ['ID cloud', 'Cliente (cloud)', 'NIF (cloud)', 'Fecha borrado (cloud)', 'Resultado', 'Código Manager', 'Nombre Manager', 'RUT Manager'];
+function cliPintar(){
+  const filtro = $('cliFil') ? $('cliFil').value : 'No está en Manager';
+  const est = {}; CLI.cmp.forEach(f => est[f[4]] = (est[f[4]] || 0) + 1);
+  const opts = ['Todos', 'Coincide por RUT', 'Coincide por RUT, otro nombre', 'Sólo coincide el nombre', 'No está en Manager'];
+  const f = filtro === 'Todos' ? CLI.cmp : CLI.cmp.filter(x => x[4] === filtro);
+  $('cliCmp').innerHTML = '<div class="row" style="margin-top:10px"><label>Mostrar<select id="cliFil">' + opts.map(o => '<option value="' + o + '"' + (o === filtro ? ' selected' : '') + '>' + o + ' (' + (o === 'Todos' ? CLI.cmp.length : est[o] || 0) + ')</option>').join('') + '</select></label><button id="cliCsv">Descargar CSV de lo que se muestra</button></div>' + cliTabla(CLI_CAB, f.slice(0, 500)) + (f.length > 500 ? '<div style="font-size:13px;color:var(--muted)">Se muestran 500 de ' + f.length + '; el CSV las trae todas.</div>' : '');
+  $('cliFil').onchange = () => cliPintar();
+  $('cliCsv').onclick = () => cliCsv(CLI_CAB, f, 'Clientes_cloud_vs_Manager_' + filtro.replace(/\W+/g, '_') + '.csv');
+}
+async function cliExcel(file){
+  $('cliCmp').innerHTML = '<div class="msg">Leyendo ' + esc(file.name) + '…</div>';
+  try {
+    const j = await cliApi('/__helper/xlsx', { method: 'POST', body: file });
+    if (j.error) throw new Error(j.error);
+    CLI.cmp = cliComparar(j.filas); cliPintar();
+  } catch(e){ $('cliCmp').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+$('dropCli').onclick = () => $('fileCli').click();
+$('fileCli').onchange = e => { if (e.target.files[0]) cliExcel(e.target.files[0]); e.target.value = ''; };
+$('dropCli').ondragover = e => { e.preventDefault(); };
+$('dropCli').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) cliExcel(e.dataTransfer.files[0]); };
 </script>
 </body>
 </html>
