@@ -314,7 +314,7 @@ func writeAtomic(p string, b []byte) error {
 }
 
 // ---- Contraseña recordada (cifrada con DPAPI de Windows) ----
-var secretFiles = map[string]string{"": "credencial.bin", "migrate": "credencial_migrate.bin"}
+var secretFiles = map[string]string{"": "credencial.bin", "migrate": "credencial_migrate.bin", "manager": "credencial_manager.bin"}
 
 func handleSecret(w http.ResponseWriter, r *http.Request) {
 	file, ok := secretFiles[r.URL.Query().Get("key")]
@@ -487,6 +487,8 @@ func main() {
 	mux.HandleFunc("/__helper/restart", guard(handleRestart, true))
 	mux.HandleFunc("/__helper/db", guard(handleDB, true))
 	mux.HandleFunc("/__helper/migrate", guard(handleMigrate, true))
+	mux.HandleFunc("/__helper/clientes", guard(handleClientes, true))
+	mux.HandleFunc("/__helper/xlsx", guard(handleXlsx, true))
 	mux.HandleFunc("/__helper/novedades", guard(handleNovedades, true))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	addr := fmt.Sprintf("http://127.0.0.1:%d/", port)

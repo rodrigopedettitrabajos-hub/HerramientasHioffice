@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clientes cloud vs Manager</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#1f2933;--muted:#5f6b7a;--line:#d9e0e8;--head:#e4ebf3;--alt:#f7f9fc;--accent:#2563a8;--accent-ink:#fff;--hover:#eaf1fa;--ok:#15803d;--warn:#b45309;--err:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--panel:#1c2026;--ink:#e6e9ed;--muted:#9aa3ad;--line:#2e343c;--head:#253041;--alt:#20252c;--accent:#5b8def;--accent-ink:#0b0f14;--hover:#26303c;--ok:#7fd69f;--warn:#f0c46a;--err:#f2877d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--panel:#1c2026;--ink:#e6e9ed;--muted:#9aa3ad;--line:#2e343c;--head:#253041;--alt:#20252c;--accent:#5b8def;--accent-ink:#0b0f14;--hover:#26303c;--ok:#7fd69f;--warn:#f0c46a;--err:#f2877d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,Arial,sans-serif;padding:14px 16px}
+h1{font-size:17px;margin:0 0 4px} h2{font-size:15px;margin:0 0 8px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{color:var(--muted);display:flex;gap:6px;align-items:center}
+input[type=text],input[type=password],input[type=search]{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--panel);color:var(--ink)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:6px;cursor:pointer}
+button:hover{background:var(--hover)} button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.note{color:var(--muted);font-size:12.5px}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:var(--err)}
+.wrap{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+th,td{padding:4px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+th{position:sticky;top:0;background:var(--head)}
+tbody tr:nth-child(even){background:var(--alt)}
+</style>
+</head>
+<body>
+<h1>Clientes cloud vs Manager</h1>
+<p class="note">Compara los clientes del Excel exportado del cloud con la tabla CLIENTES de la base de Manager, por RUT y por nombre. Solo lee la base, no cambia nada.</p>
+<p id="sinExe" class="warn" style="display:none">Esta herramienta necesita el programa (.exe): la página suelta no puede conectarse a la base.</p>
+
+<section>
+<h2>1. Base de Manager</h2>
+<div class="row">
+  <label>Servidor <input type="text" id="srv" value="192.168.98.103,1433" title="equipo,puerto o equipo\instancia"></label>
+  <label>Base <input type="text" id="base" value="G002" size="8"></label>
+  <label>Usuario <input type="text" id="usr" value="sa" size="8"></label>
+  <label>Contraseña <input type="password" id="pwd" size="12"></label>
+  <label><input type="checkbox" id="rec" checked> Recordar</label>
+  <button class="primary" id="btnLeer">Leer clientes</button>
+  <span id="msgDb" class="note"></span>
+</div>
+<div class="row" style="margin-top:8px"><label>Buscar en Manager <input type="search" id="q" placeholder="nombre o RUT" size="30" disabled></label><span id="msgQ" class="note"></span></div>
+<div class="wrap" id="wrapQ" style="display:none"><table><thead><tr><th>Código</th><th>Nombre</th><th>Nombre comercial</th><th>CIF</th><th>NIF20</th><th>Baja</th></tr></thead><tbody id="tbQ"></tbody></table></div>
+</section>
+
+<section>
+<h2>2. Excel del cloud</h2>
+<div class="row">
+  <input type="file" id="xls" accept=".xlsx">
+  <label><input type="checkbox" id="sinDemo" checked> Ignorar demos y borrados</label>
+  <span id="msgX" class="note"></span>
+</div>
+</section>
+
+<section id="secRes" style="display:none">
+<h2>3. Resultado</h2>
+<div class="row" id="filtros"></div>
+<div class="row" style="margin-top:8px"><button id="btnCsv">Descargar CSV de lo que se ve</button></div>
+<div class="wrap"><table><thead><tr><th>Estado</th><th>ID cloud</th><th>Cliente (cloud)</th><th>NIF (cloud)</th><th>Código Manager</th><th>Nombre en Manager</th><th>RUT en Manager</th><th>Baja en Manager</th></tr></thead><tbody id="tbR"></tbody></table></div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const normRut=s=>String(s||"").replace(/[^0-9A-Za-z]/g,"").toUpperCase().replace(/^0+/,"");
+const normNom=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const S={token:"",cli:null,filas:null,res:null,filtro:"Falta en Manager"};
+const ESTADOS=["Falta en Manager","Solo coincide el nombre","RUT igual, nombre distinto","Coincide"];
+async function api(path,opt){opt=opt||{};opt.headers=Object.assign({"X-Helper-Token":S.token},opt.headers);return (await fetch(path,opt)).json();}
+
+(async()=>{
+  try{const j=await (await fetch("/__helper/ping",{cache:"no-store"})).json();if(!j.ok||!j.exe)throw 0;S.token=j.token;}
+  catch(e){$("sinExe").style.display="";$("btnLeer").disabled=$("xls").disabled=true;return;}
+  try{const j=await api("/__helper/secret?key=manager");if(j.value){const c=JSON.parse(j.value);$("srv").value=c.servidor||$("srv").value;$("base").value=c.base||$("base").value;$("usr").value=c.usuario||$("usr").value;$("pwd").value=c.clave||"";}}catch(e){}
+})();
+
+$("btnLeer").onclick=async()=>{
+  const q={servidor:$("srv").value,base:$("base").value,usuario:$("usr").value,clave:$("pwd").value};
+  $("btnLeer").disabled=true;$("msgDb").className="note";$("msgDb").textContent="Conectando…";
+  try{
+    const j=await api("/__helper/clientes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(q)});
+    if(j.error)throw new Error(j.error);
+    S.cli=j.clientes.map(r=>({cod:r[0],nom:r[1],com:r[2],cif:r[3],nif:r[4],baja:r[5]==="T"?"Sí":""}));
+    $("msgDb").className="ok";$("msgDb").textContent=S.cli.length.toLocaleString("es-UY")+" clientes leídos de "+q.base+".";
+    $("q").disabled=false;
+    await api("/__helper/secret?key=manager",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({value:$("rec").checked?JSON.stringify(q):""})});
+    comparar();
+  }catch(e){$("msgDb").className="err";$("msgDb").textContent=e.message;}
+  $("btnLeer").disabled=false;
+};
+
+$("q").oninput=()=>{
+  const t=$("q").value.trim();if(!t){$("wrapQ").style.display="none";$("msgQ").textContent="";return;}
+  const n=normNom(t),r=normRut(t);
+  const hits=S.cli.filter(c=>(n&&(normNom(c.nom).includes(n)||normNom(c.com).includes(n)))||(r&&(normRut(c.cif).includes(r)||normRut(c.nif).includes(r))));
+  $("msgQ").textContent=hits.length+" encontrados"+(hits.length>200?" (se muestran 200)":"");
+  $("tbQ").innerHTML=hits.slice(0,200).map(c=>"<tr><td>"+esc(c.cod)+"</td><td>"+esc(c.nom)+"</td><td>"+esc(c.com)+"</td><td>"+esc(c.cif)+"</td><td>"+esc(c.nif)+"</td><td>"+c.baja+"</td></tr>").join("");
+  $("wrapQ").style.display="";
+};
+
+$("xls").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $("msgX").className="note";$("msgX").textContent="Leyendo…";
+  try{
+    const j=await api("/__helper/xlsx",{method:"POST",body:f});
+    if(j.error)throw new Error(j.error);
+    // La fila de encabezados es la primera que tiene "Cliente" y "NIF" (el export del cloud trae un título arriba).
+    const low=r=>r.map(x=>String(x).trim().toLowerCase());
+    const h=j.filas.findIndex(r=>low(r).includes("cliente")&&low(r).includes("nif"));
+    if(h<0)throw new Error('No encontré las columnas "Cliente" y "NIF" en la primera hoja.');
+    const H=low(j.filas[h]),col=n=>H.indexOf(n);
+    const cId=col("id"),cCli=col("cliente"),cNif=col("nif"),cDemo=col("demo"),cBor=col("fecha borrado");
+    S.filas=j.filas.slice(h+1).filter(r=>r[cCli]||r[cNif]).map(r=>({id:cId<0?"":r[cId]||"",cli:r[cCli]||"",nif:r[cNif]||"",
+      fuera:(cDemo>=0&&/^s/i.test(r[cDemo]||""))||(cBor>=0&&!!String(r[cBor]||"").trim())}));
+    $("msgX").className="ok";$("msgX").textContent=S.filas.length+" clientes en el Excel.";
+    comparar();
+  }catch(err){$("msgX").className="err";$("msgX").textContent=err.message;}
+  e.target.value="";
+};
+$("sinDemo").onchange=()=>comparar();
+
+function comparar(){
+  if(!S.cli||!S.filas){if(S.filas&&!S.cli)$("msgX").textContent+=" Ahora lee los clientes de Manager.";return;}
+  const porRut=new Map(),porNom=new Map(),put=(m,k,c)=>{if(k&&!m.has(k))m.set(k,c);};
+  for(const c of S.cli){put(porRut,normRut(c.cif),c);put(porRut,normRut(c.nif),c);put(porNom,normNom(c.nom),c);put(porNom,normNom(c.com),c);}
+  S.res=S.filas.filter(f=>!($("sinDemo").checked&&f.fuera)).map(f=>{
+    const n=normNom(f.cli),m=porRut.get(normRut(f.nif));
+    if(m)return Object.assign({estado:n&&(n===normNom(m.nom)||n===normNom(m.com))?"Coincide":"RUT igual, nombre distinto",m},f);
+    const k=n&&porNom.get(n);
+    return Object.assign({estado:k?"Solo coincide el nombre":"Falta en Manager",m:k||null},f);
+  });
+  $("filtros").innerHTML=["Todos",...ESTADOS].map(e=>{const n=e==="Todos"?S.res.length:S.res.filter(r=>r.estado===e).length;return '<button data-e="'+esc(e)+'" class="'+(e===S.filtro?"on":"")+'">'+esc(e)+" ("+n+")</button>";}).join("");
+  $("filtros").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.filtro=b.dataset.e;comparar();});
+  $("tbR").innerHTML=vista().map(r=>"<tr>"+fila(r).map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
+  $("secRes").style.display="";
+}
+const vista=()=>S.res.filter(r=>S.filtro==="Todos"||r.estado===S.filtro);
+const fila=r=>[r.estado,r.id,r.cli,r.nif,r.m?r.m.cod:"",r.m?r.m.nom:"",r.m?(r.m.cif||r.m.nif):"",r.m?r.m.baja:""];
+
+$("btnCsv").onclick=()=>{
+  const q=v=>/[;"\n]/.test(v=String(v))?'"'+v.replace(/"/g,'""')+'"':v;
+  const lines=[["Estado","ID cloud","Cliente (cloud)","NIF (cloud)","Código Manager","Nombre en Manager","RUT en Manager","Baja en Manager"],...vista().map(fila)].map(r=>r.map(q).join(";"));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"}));
+  a.download="Clientes_"+(S.filtro==="Todos"?"comparacion":S.filtro.replace(/\W+/g,"_"))+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+};
+</script>
+</body>
+</html>

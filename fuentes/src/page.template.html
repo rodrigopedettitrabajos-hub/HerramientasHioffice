@@ -139,11 +139,13 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div class="homegrid">
 <button class="hcard" data-go="cfe"><span class="ic">🧾</span><span><b>Lector de CFE</b><span class="d">Leer una carpeta de XML de comprobantes fiscales y exportarla a CSV o Excel.</span></span></button>
 <button class="hcard" data-go="liq"><span class="ic">∑</span><span><b>Unificador de liquidación</b><span class="d">Sumar el “No retenido” de una liquidación nueva al archivo de HiOffice por número de empleado.</span></span></button>
+<button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes cloud vs Manager</b><span class="d">Comparar el Excel de clientes del cloud con la base de Manager (SQL Server) para ver cuáles faltan.</span></span></button>
 </div>
 </div>
-<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="liq">Unificador de liquidación</button></nav>
+<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="liq">Unificador de liquidación</button><button data-tab="cli">Clientes vs Manager</button></nav>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
 <div class="tab hidden" id="tab-liq"><iframe class="toolframe" id="frame-liq" title="Unificador de liquidación"></iframe></div>
+<div class="tab hidden" id="tab-cli"><iframe class="toolframe" id="frame-cli" title="Clientes cloud vs Manager"></iframe></div>
 <div class="tab hidden" id="tab-transform">
 
 
@@ -341,6 +343,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <script id="dict" type="application/json">__DICT__</script>
 <script id="tool-cfe" type="application/json">__TOOL_CFE__</script>
 <script id="tool-liq" type="application/json">__TOOL_LIQ__</script>
+<script id="tool-cli" type="application/json">__TOOL_CLI__</script>
 <script id="core">
 // ---- Lógica de conversión (sin DOM) ----
 const clone = o => JSON.parse(JSON.stringify(o));
