@@ -64,7 +64,7 @@ func handleClientes(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]string{"error": msg})
 		return
 	}
-	rows, err := db.QueryContext(ctx, "SELECT CODCLIENTE, NOMBRECLIENTE, NOMBRECOMERCIAL, CIF, NIF20 FROM CLIENTES ORDER BY CODCLIENTE")
+	rows, err := db.QueryContext(ctx, "SELECT CODCLIENTE, NOMBRECLIENTE, NOMBRECOMERCIAL, CIF, NIF20 FROM CLIENTES WHERE ISNULL(DESCATALOGADO, 'F') <> 'T' ORDER BY CODCLIENTE")
 	if err != nil {
 		writeJSON(w, 200, map[string]string{"error": "No se pudo leer la tabla CLIENTES: " + err.Error()})
 		return
