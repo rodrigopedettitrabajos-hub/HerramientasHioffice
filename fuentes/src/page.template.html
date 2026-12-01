@@ -152,7 +152,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="liq">Unificador de liquidación</button><button data-tab="cli">Clientes en Manager</button></nav>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
 <div class="tab hidden" id="tab-liq"><iframe class="toolframe" id="frame-liq" title="Unificador de liquidación"></iframe></div>
-<div class="tab hidden" id="tab-cli">
+<div class="tab hidden cols" id="tab-cli">
 <section>
 <h2><span class="n">1</span>Conexión a la base de Manager</h2>
 <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Sólo lee la tabla CLIENTES (nombre fiscal, nombre fantasía y RUT), sin los descatalogados. Servidor como <code>192.168.1.10,1433</code> (IP y puerto) o <code>servidor\INSTANCIA</code>. Necesitas estar en la red de la oficina.</p>
@@ -171,7 +171,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <input type="text" id="cliQ" placeholder="Nombre fiscal, nombre fantasía o RUT" style="width:100%">
 <div id="cliRes" style="margin-top:10px"></div>
 </section>
-<section id="cliCmpBox" class="hidden">
+<section id="cliCmpBox" class="hidden wide">
 <h2><span class="n">3</span>Comparar con el Excel de clientes del cloud</h2>
 <p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel exportado de la lista de clientes del cloud. Sólo toma los clientes de los servidores Uruguay01 a Uruguay05 que no son demo (ni tienen «DEMO» en el nombre). Compara sólo por RUT (NIF del cloud = CIF de Manager, sin puntos ni guiones). El cloud no tiene nombre fiscal; los clientes de Manager sin RUT cargado no se muestran.</p>
 <div class="drop" id="dropCli"><b>Arrastra aquí el Excel (.xlsx)</b> o haz clic<input type="file" id="fileCli" accept=".xlsx" hidden></div>
@@ -1895,7 +1895,7 @@ function cliPintar(){
   const est = {}; base.forEach(f => est[f[4]] = (est[f[4]] || 0) + 1);
   const opts = ['Todos', 'En los 2', 'Solo Cloud', 'Solo Manager'];
   const f = filtro === 'Todos' ? base : base.filter(x => x[4] === filtro);
-  $('cliCmp').innerHTML = (CLI.sinDis ? '<div class="msg warn">El Excel no tiene la columna «Distribuidor».</div>' : '') + '<div class="row" style="margin-top:10px"><label>Mostrar<select id="cliFil">' + opts.map(o => '<option value="' + o + '"' + (o === filtro ? ' selected' : '') + '>' + o + ' (' + (o === 'Todos' ? base.length : est[o] || 0) + ')</option>').join('') + '</select></label><label>Distribuidor<select id="cliDis"><option value="">Todos</option>' + [...new Set(CLI.cmp.map(x => x[0]).filter(Boolean))].map(d => '<option value="' + esc(d) + '"' + (d === dis ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select></label><label>Buscar<input type="text" id="cliBusca" placeholder="Nombre o RUT" value="' + esc(busca) + '"></label><label>Creado del<input type="date" id="cliDesde" value="' + desde + '"></label><label>al<input type="date" id="cliHasta" value="' + hasta + '"></label><button id="cliXlsx">Descargar Excel de lo que se muestra</button><button class="sec" id="cliCsv">CSV</button></div>' + cliTabla(CLI_CAB, f.slice(0, 500)) + (f.length > 500 ? '<div style="font-size:13px;color:var(--muted)">Se muestran 500 de ' + f.length + '; el Excel y el CSV las traen todas.</div>' : '');
+  $('cliCmp').innerHTML = (CLI.sinDis ? '<div class="msg warn">El Excel no tiene la columna «Distribuidor».</div>' : '') + '<div class="row" style="margin-top:10px"><label>Mostrar<select id="cliFil">' + opts.map(o => '<option value="' + o + '"' + (o === filtro ? ' selected' : '') + '>' + o + ' (' + (o === 'Todos' ? base.length : est[o] || 0) + ')</option>').join('') + '</select></label><label>Distribuidor<select id="cliDis"><option value="">Todos</option>' + [...new Set(CLI.cmp.map(x => x[0]).filter(Boolean))].map(d => '<option value="' + esc(d) + '"' + (d === dis ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select></label><label>Buscar<input type="text" id="cliBusca" placeholder="Nombre o RUT" value="' + esc(busca) + '"></label><label style="white-space:nowrap">Creado desde<input type="date" id="cliDesde" value="' + desde + '"></label><label>hasta<input type="date" id="cliHasta" value="' + hasta + '"></label><button id="cliXlsx">Descargar Excel de lo que se muestra</button><button class="sec" id="cliCsv">CSV</button></div>' + cliTabla(CLI_CAB, f.slice(0, 500)) + (f.length > 500 ? '<div style="font-size:13px;color:var(--muted)">Se muestran 500 de ' + f.length + '; el Excel y el CSV las traen todas.</div>' : '');
   $('cliBusca').oninput = () => { cliPintar(); const b = $('cliBusca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); };
   $('cliFil').onchange = $('cliDis').onchange = $('cliDesde').onchange = $('cliHasta').onchange = () => cliPintar();
   const nombre = 'Clientes_cloud_vs_Manager_' + (filtro + (dis ? '_' + dis : '')).replace(/[^\w]+/g, '_');
