@@ -1824,6 +1824,8 @@ const CLI = { lista: [], cmp: [] };
 // Sin tildes, puntos ni forma societaria final: «Pilates Pro S.A.S.» = «PILATES PRO»
 const cliNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[.,']/g, '').replace(/[^A-Z0-9]+/g, ' ').trim().replace(/ (SAS|SA|SRL|LTDA|SC|SOC)$/, '');
 const cliRut = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+// Si el fetch ni llega, el .exe no está corriendo (se cerró, p. ej. tras suspender la PC, o se está actualizando)
+const cliErr = e => /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'El programa no responde: se cerró o se está actualizando. Abrí de nuevo Herramientas_HiOffice.exe (se abre una página nueva) y probá otra vez.' : e.message;
 async function cliApi(url, opts){
   const r = await fetch(url, Object.assign({ cache: 'no-store' }, opts, { headers: Object.assign({ 'X-Helper-Token': HELPER.token }, (opts || {}).headers) }));
   return r.json();
@@ -1854,7 +1856,7 @@ $('cliGo').onclick = async () => {
     CLI.lista = j.clientes.map(c => ({ cod: c[0], nombre: c[1], comercial: c[2], cif: c[3], nif20: c[4], n: cliNorm(c[1]), nc: cliNorm(c[2]), r1: cliRut(c[3]), r2: cliRut(c[4]) }));
     $('cliMsg').innerHTML = '<div class="msg ok">' + CLI.lista.length.toLocaleString('es') + ' clientes leídos de ' + esc(q.base) + '.</div>';
     $('cliBox').classList.remove('hidden'); $('cliCmpBox').classList.remove('hidden'); $('cliQ').oninput();
-  } catch(e){ $('cliMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+  } catch(e){ $('cliMsg').innerHTML = '<div class="msg err">' + esc(cliErr(e)) + '</div>'; }
   finally { $('cliGo').disabled = false; }
 };
 $('cliQ').oninput = () => {
@@ -1909,7 +1911,7 @@ async function cliExcel(file){
     const j = await cliApi('/__helper/xlsx', { method: 'POST', body: file });
     if (j.error) throw new Error(j.error);
     CLI.cmp = cliComparar(j.filas); cliPintar();
-  } catch(e){ $('cliCmp').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+  } catch(e){ $('cliCmp').innerHTML = '<div class="msg err">' + esc(cliErr(e)) + '</div>'; }
 }
 $('dropCli').onclick = () => $('fileCli').click();
 $('fileCli').onchange = e => { if (e.target.files[0]) cliExcel(e.target.files[0]); e.target.value = ''; };
