@@ -1888,7 +1888,7 @@ function cliComparar(filas){
 }
 const CLI_CAB = ['Distribuidor', 'Nombre Fiscal', 'Nombre Fantasía', 'RUT', 'Dónde está', 'Observación', 'Fecha creación (Cloud)'];
 function cliPintar(){
-  const filtro = $('cliFil') ? $('cliFil').value : 'Solo Cloud';
+  const filtro = $('cliFil') ? $('cliFil').value : 'Todos';
   const busca = $('cliBusca') ? $('cliBusca').value : '', bt = cliNorm(busca), br = cliRut(busca), dis = $('cliDis') ? $('cliDis').value : '', desde = $('cliDesde') ? $('cliDesde').value : '', hasta = $('cliHasta') ? $('cliHasta').value : '';
   // Con fechas elegidas quedan sólo los del cloud creados en ese rango (los de Solo Manager no tienen fecha)
   const base = CLI.cmp.filter(x => (!bt || cliNorm(x[1] + ' ' + x[2]).includes(bt) || (br.length >= 4 && cliRut(x[3]).includes(br))) && (!dis || x[0] === dis) && (!desde || x[6] >= desde) && (!hasta || (x[6] && x[6] <= hasta)));
