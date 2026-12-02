@@ -62,6 +62,13 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
 .tabs{display:flex;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tabs button{background:none;color:var(--muted);border-radius:7px 7px 0 0;padding:9px 14px;font-size:14px;border-bottom:2px solid transparent}
 .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.dd{position:relative}
+.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;min-width:240px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.dd:hover .ddm,.dd:focus-within .ddm{display:block}
+.tabs .ddm button{display:block;width:100%;text-align:left;border-radius:6px;border-bottom:none}
+.tabs .ddm button.on{background:var(--chip)}
+.tabs .ddm button:hover{color:var(--text)}
+.dd:has(.on)>.ddh{color:var(--accent);border-bottom-color:var(--accent)}
 .msg.err{background:var(--err-bg);color:var(--err)}
 .msg:not(.ok):not(.warn):not(.err){background:var(--chip);color:var(--text)}
 ul.checks{list-style:none;padding:0;margin:10px 0 0;font-size:13.5px}
@@ -153,7 +160,10 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 </div>
 </div>
-<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button><button data-tab="cli">Clientes en Manager</button></nav>
+<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
+<div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button></div></div>
+<div class="dd"><button class="ddh">Cliente Gout ▾</button><div class="ddm"><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
+<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button></div></div></nav>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
 <div class="tab hidden" id="tab-con">
 <section>
@@ -1060,7 +1070,7 @@ $('btnBakeNames').onclick = () => {
 // ================= Pestañas =================
 function showTab(name){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('hidden', t.id !== 'tab-' + name));
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   $('tabsNav').classList.toggle('hidden', name === 'home');
   $('leadTxt').classList.toggle('hidden', name !== 'home');
   const fr = $('frame-' + name), src = $('tool-' + name);
@@ -1074,7 +1084,7 @@ function aplicarTema(){
 $('btnTema').onclick = () => { const t = lsGet('hio-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); lsSet('hio-tema', t === 'dark' ? 'light' : 'dark'); aplicarTema(); };
 document.querySelectorAll('.toolframe').forEach(f => f.addEventListener('load', aplicarTema));
 aplicarTema();
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.onclick = () => { showTab(b.dataset.tab); b.blur(); });   // blur cierra el desplegable
 document.querySelectorAll('.hcard').forEach(b => b.onclick = () => showTab(b.dataset.go));
 showTab('home');   // el programa siempre arranca en la pantalla de inicio
 
