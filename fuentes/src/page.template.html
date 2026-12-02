@@ -1317,9 +1317,11 @@ const SES = { token: '', base: '', address: '', customerId: '' };
 const authH = extra => Object.assign({ 'x-auth-token': SES.token }, extra || {});
 function needSession(){ if (!SES.token) throw new Error('Primero conéctate (sección Conexión).'); }
 function xmlVal(doc, tag){ const n = doc.getElementsByTagName(tag)[0]; return n ? n.textContent.trim() : ''; }
-$('brLogin').onclick = async () => {
+// Los logins van de a uno y en el orden pedido: si se cruzan (conexión automática al abrir y Consumos), queda el último
+let LOGIN_Q = Promise.resolve(), LOGIN_N = 0;
+$('brLogin').onclick = () => { const email = $('brEmail').value.trim(), pass = $('brPass').value; LOGIN_N++; return LOGIN_Q = LOGIN_Q.then(() => brLoginCon(email, pass)); };
+async function brLoginCon(email, pass){
   const out = $('brSession');
-  const email = $('brEmail').value.trim(), pass = $('brPass').value;
   if (!email || !pass){ out.innerHTML = '<div class="msg warn">Escribe email y contraseña de CloudLicense.</div>'; return; }
   out.innerHTML = '<div class="msg">Conectando…</div>';
   try {
@@ -1339,7 +1341,7 @@ $('brLogin').onclick = async () => {
     $('brLogout').disabled = false;
     await onClientLogin(email);   // espera el nombre del cliente nuevo (Consumos lo muestra)
   } catch(e){ out.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
-};
+}
 $('brLogout').onclick = async () => {
   if (!SES.token) return;
   try { await http('GET', SES.base + '/ErpCloud/session/logout', { headers: authH() }); } catch(e){}
@@ -1782,10 +1784,11 @@ function applyConfig(){
   if (CFG.lang) $('brLang').value = CFG.lang;
   if (CFG.loginHost) $('brLoginHost').value = CFG.loginHost;
 }
-async function connectWithConfig(typed){
+async function connectWithConfig(typed, alAbrir){
   let pass = typed;
   if (!pass && CFG && CFG.hasPassword){ const r = await secretCall('GET'); pass = r && r.value; if (!pass){ $('brSession').innerHTML = '<div class="msg warn">' + esc((r && r.error) || 'No hay contraseña guardada.') + ' Ábrela en ⚙ Configuración.</div>'; return; } }
   if (!pass) return;
+  if (alAbrir && LOGIN_N) return;   // ya te conectaste a otro cliente (p. ej. desde Consumos) mientras se leía la contraseña
   $('brPass').value = pass; pass = '';
   await $('brLogin').onclick();
 }
@@ -1814,7 +1817,7 @@ async function onHelperReady(info){
   CFG = await storeGet('config');
   if (!CFG) { openConfig(true); return; }
   applyConfig();
-  if (CFG.autoConnect && CFG.hasPassword)connectWithConfig('');   // conecta en segundo plano; se queda en Inicio
+  if (CFG.autoConnect && CFG.hasPassword)connectWithConfig('', true);   // conecta en segundo plano; se queda en Inicio
 }
 $('btnConfig').onclick = () => openConfig(false);
 async function openNovedades(){
