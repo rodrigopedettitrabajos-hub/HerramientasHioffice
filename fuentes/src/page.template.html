@@ -1979,7 +1979,7 @@ document.querySelectorAll('input[name=coKind]').forEach(r => r.onchange = () => 
 // El cliente (email y contraseña) se guarda cifrado aparte del de Configuración; el ID de la exportación se recuerda por cliente
 const coSecret = (method, v) => fetch('/__helper/secret?key=consumos', { method, headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: method === 'PUT' ? JSON.stringify({ value: v }) : undefined, cache: 'no-store' }).then(r => r.json()).catch(e => ({ error: e.message }));
 function coPinta(){
-  $('coSes').innerHTML = SES.token ? '<div class="msg ok">Conectado · cliente <b>' + esc($('brClientName').value || SES.customerId) + '</b>' + (SES.email ? ' (' + esc(SES.email) + ')' : '') + '</div>'
+  $('coSes').innerHTML = SES.token ? '<div class="msg ok">Conectado a <b>' + esc(SES.email || SES.customerId) + '</b></div>'
     : '<div class="msg warn">Escribe el email y la contraseña del cliente y pulsa «Guardar y conectar».</div>';
   if (SES.customerId) $('coId').value = lsGet('hio-consumos-' + SES.customerId) || $('coId').value;
 }
