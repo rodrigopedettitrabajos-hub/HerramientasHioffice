@@ -1337,7 +1337,7 @@ $('brLogin').onclick = async () => {
     $('brPass').value = '';
     out.innerHTML = '<div class="msg ok">Conectado · servidor <b>' + esc(address) + '</b> · cliente ' + esc(SES.customerId) + '</div>';
     $('brLogout').disabled = false;
-    onClientLogin(email);
+    await onClientLogin(email);   // espera el nombre del cliente nuevo (Consumos lo muestra)
   } catch(e){ out.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
 };
 $('brLogout').onclick = async () => {
