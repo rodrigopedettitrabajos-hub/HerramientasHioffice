@@ -77,7 +77,7 @@ li.chk .ar{flex:none;min-width:92px;color:var(--muted);font-size:12px}
 pre.code{max-height:340px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-word}
 .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:14px;margin-top:8px}
 .row label{color:var(--text);font-size:14px;display:flex;gap:6px;align-items:center}
-input[type=password],input[type=date],select,textarea{width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);font:inherit}
+input[type=password],input[type=date],input[type=month],select,textarea{width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);font:inherit}
 textarea{min-height:140px;font:12px ui-monospace,Menlo,Consolas,monospace}
 button:disabled{opacity:.45;cursor:not-allowed}
 table.log{width:100%;border-collapse:collapse;font-size:12px}
@@ -142,15 +142,35 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <button class="hcard" data-go="csv"><span class="ic">▤</span><span><b>Pasar a CSV</b><span class="d">Convertir una exportación de HiOffice en CSV, como ejemplo o para importar (por ejemplo, stock).</span></span></button>
 <button class="hcard" data-go="bridge"><span class="ic">⇅</span><span><b>Probar en HiOffice (Bridge)</b><span class="d">Lanzar exportaciones e importaciones reales y guardar las pruebas por cliente.</span></span></button>
 </div>
+<h2 class="grp">Cliente Gout</h2>
+<div class="homegrid">
+<button class="hcard" data-go="con"><span class="ic">☎</span><span><b>Consumos Conatel y Vivion</b><span class="d">Traer la exportación de consumos del día o del mes desde HiOffice y bajarla en Excel agrupada por empleado.</span></span></button>
+<button class="hcard" data-go="liq"><span class="ic">∑</span><span><b>Unificador de liquidación</b><span class="d">Sumar el “No retenido” de una liquidación nueva al archivo de HiOffice por número de empleado.</span></span></button>
+</div>
 <h2 class="grp">Otras herramientas</h2>
 <div class="homegrid">
 <button class="hcard" data-go="cfe"><span class="ic">🧾</span><span><b>Lector de CFE</b><span class="d">Leer una carpeta de XML de comprobantes fiscales y exportarla a CSV o Excel.</span></span></button>
-<button class="hcard" data-go="liq"><span class="ic">∑</span><span><b>Unificador de liquidación</b><span class="d">Sumar el “No retenido” de una liquidación nueva al archivo de HiOffice por número de empleado.</span></span></button>
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 </div>
 </div>
-<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="liq">Unificador de liquidación</button><button data-tab="cli">Clientes en Manager</button></nav>
+<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button><button data-tab="cfe">Lector de CFE</button><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button><button data-tab="cli">Clientes en Manager</button></nav>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
+<div class="tab hidden" id="tab-con">
+<section>
+<h2>Consumos Conatel y Vivion</h2>
+<div id="coSes"></div>
+<div class="grid" style="margin-top:8px">
+<label>ID de la exportación<input type="text" id="coId" placeholder="número o GUID"></label>
+</div>
+<div class="row" style="margin-top:8px"><label><input type="radio" name="coKind" value="dia"> Un día</label><label><input type="radio" name="coKind" value="mes" checked> Un mes</label></div>
+<div class="grid" style="margin-top:8px">
+<label id="coDia" class="hidden">Día<input type="date" id="coDiaI"></label>
+<label id="coMes">Mes<input type="month" id="coMesI"></label>
+</div>
+<div class="btns"><button id="coRun">Descargar Excel</button></div>
+<div id="coOut"></div>
+</section>
+</div>
 <div class="tab hidden" id="tab-liq"><iframe class="toolframe" id="frame-liq" title="Unificador de liquidación"></iframe></div>
 <div class="tab hidden" id="tab-cli">
 <section>
@@ -1918,6 +1938,64 @@ $('dropCli').onclick = () => $('fileCli').click();
 $('fileCli').onchange = e => { if (e.target.files[0]) cliExcel(e.target.files[0]); e.target.value = ''; };
 $('dropCli').ondragover = e => { e.preventDefault(); };
 $('dropCli').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) cliExcel(e.dataTransfer.files[0]); };
+
+// ================= Consumos Conatel y Vivion (Cliente Gout) =================
+// Filas ordenadas por empleado, con subtotal de cada empleado y total general de las columnas numéricas.
+function agruparPorEmpleado(t){
+  // El empleado es Empresa + Numero + Email2 (así viene la exportación de Gout); si no, una columna «Empleado»
+  const emp = t.cols.map((c, k) => /^(empresa|n[uú]mero|email2?|.*emplead.*)$/i.test(c.name.trim()) ? k : -1).filter(k => k >= 0);
+  if (!emp.length) throw new Error('La exportación no tiene columnas de empleado (Empresa, Numero, Email2). Trae: ' + t.cols.map(c => c.name).join(', '));
+  // shortcut: no se suman códigos, números de línea ni teléfonos (se reconocen por el nombre); ajustar con el CSV real
+  const num = t.cols.map((c, k) => !emp.includes(k) && NUM_TYPES.test(c.type) && !/c[oó]d|n[uú]m|tel|^id\b/i.test(c.name));
+  const n = v => +String(v).replace(',', '.') || 0;
+  const clave = r => emp.map(k => r[k]).join(' · ');
+  const filas = t.rows.map(r => r.map((v, k) => num[k] ? String(n(v)) : v)).sort((a, b) => clave(a).localeCompare(clave(b), 'es', { numeric: true }));
+  const total = (g, etiqueta) => t.cols.map((_, k) => k === emp[0] ? etiqueta : num[k] ? String(Math.round(g.reduce((s, r) => s + n(r[k]), 0) * 100) / 100) : '');
+  const out = [];
+  for (let i = 0, j; i < filas.length; i = j){
+    for (j = i; j < filas.length && clave(filas[j]) === clave(filas[i]); j++);
+    out.push(...filas.slice(i, j), total(filas.slice(i, j), 'Total ' + (clave(filas[i]).replace(/^[ ·]+|[ ·]+$/g, '') || '(sin empleado)')));
+  }
+  out.push(total(filas, 'Total general'));
+  return { cab: t.cols.map(c => c.name), filas: out, num, empleados: out.length - filas.length - 1 };
+}
+$('coDiaI').value = isoDay(new Date()); $('coMesI').value = isoDay(new Date()).slice(0, 7);
+document.querySelectorAll('input[name=coKind]').forEach(r => r.onchange = () => { const mes = r.value === 'mes'; $('coDia').classList.toggle('hidden', mes); $('coMes').classList.toggle('hidden', !mes); });
+// El ID de la exportación se recuerda por cliente
+function coPrep(){
+  $('coSes').innerHTML = SES.token ? '<div class="msg ok">Conectado · cliente <b>' + esc($('brClientName').value || SES.customerId) + '</b></div>'
+    : '<div class="msg warn">Primero conéctate al cliente en <a href="#" id="coIr">Probar en HiOffice (Bridge)</a>.</div>';
+  if ($('coIr')) $('coIr').onclick = e => { e.preventDefault(); showTab('bridge'); };
+  if (SES.customerId) $('coId').value = lsGet('hio-consumos-' + SES.customerId) || $('coId').value;
+}
+$('tabsNav').querySelector('[data-tab="con"]').addEventListener('click', coPrep);
+document.querySelector('.hcard[data-go="con"]').addEventListener('click', coPrep);
+$('coRun').onclick = async () => {
+  const out = $('coOut');
+  let r = null;
+  try {
+    needSession();
+    if (!HELPER.exe) throw new Error('El Excel sólo se arma desde el programa (Herramientas_HiOffice.exe).');
+    const id = $('coId').value.trim(); if (!id) throw new Error('Escribe el ID de la exportación.');
+    const mes = document.querySelector('input[name=coKind]:checked').value === 'mes';
+    const m = $('coMesI').value, from = mes ? m + '-01' : $('coDiaI').value;
+    if (!(mes ? m : from)) throw new Error(mes ? 'Elige el mes.' : 'Elige el día.');
+    const to = mes ? isoDay(new Date(+m.slice(0, 4), +m.slice(5, 7), 0)) : from;
+    lsSet('hio-consumos-' + SES.customerId, id);
+    out.innerHTML = '<div class="msg">Trayendo la exportación…</div>';
+    r = await http('POST', SES.base + '/ErpCloud/exportation/launch', { headers: authH({ 'Content-Type': 'application/json' }), body: JSON.stringify({ exportationId: /^\d+$/.test(id) ? +id : id, startDate: from, endDate: to, filters: [] }) });
+    if (r.status < 200 || r.status >= 300) throw httpError(r, 'Exportación');
+    let tabs = hioTables(r.json());
+    if (!tabs){ const d = (normalizeDocs(r.json()) || []).find(d => d.known && (d.type === 1 || /\.csv$/i.test(d.name || ''))); if (d) tabs = tableFromCsv(decodeText(bytesFromB64(d.data))); }
+    if (!tabs) throw new Error('La exportación no devolvió una tabla ni un CSV.');
+    if (!tabs[0].rows.length){ out.innerHTML = '<div class="msg warn">La exportación no trajo filas para ' + (mes ? 'ese mes' : 'ese día') + '.</div>'; return; }
+    const x = agruparPorEmpleado(tabs[0]);
+    const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ cab: x.cab, filas: x.filas, hoja: 'Consumos', num: x.num }) });
+    if (!res.ok) throw new Error('No se pudo armar el Excel.');
+    download('Consumos_Conatel_Vivion_' + (mes ? m : from) + '.xlsx', await res.blob(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    out.innerHTML = '<div class="msg ok">Listo: ' + tabs[0].rows.length + ' fila(s) de ' + x.empleados + ' empleado(s).</div>';
+  } catch(e){ out.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>' + respDetail(r, true); }
+};
 </script>
 </body>
 </html>

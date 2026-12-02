@@ -36,3 +36,13 @@ test('no confunde otro JSON con una exportación', () => {
   assert.strictEqual(hioTables({ dashboardsData: {} }), null);
   assert.strictEqual(hioTables([]), null);
 });
+
+test('Consumos: agrupa por Empresa + Numero + Email2 con subtotal y total general', () => {
+  const { agruparPorEmpleado } = new Function(numTypes + pick('agruparPorEmpleado') + 'return { agruparPorEmpleado };')();
+  const t = { cols: ['Empresa', 'Numero', 'Email2', 'Cód. Doc.', 'Neto'].map((name, k) => ({ key: String(k), name, type: k > 0 && k !== 2 ? 'FLOAT' : 'STRING' })),
+    rows: [['VIVION', '2', 'b@v', '9', '70'], ['CONATEL', '1', 'a@c', '8', '100,5'], ['VIVION', '2', 'b@v', '7', '30']] };
+  const x = agruparPorEmpleado(t);
+  assert.deepStrictEqual(x.num, [false, false, false, false, true]);
+  assert.deepStrictEqual(x.filas.map(r => r[0] + '|' + r[4]), ['CONATEL|100.5', 'Total CONATEL · 1 · a@c|100.5', 'VIVION|70', 'VIVION|30', 'Total VIVION · 2 · b@v|100', 'Total general|200.5']);
+  assert.strictEqual(x.empleados, 2);
+});

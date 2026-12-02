@@ -36,7 +36,7 @@ func TestLeerXlsx(t *testing.T) {
 }
 
 func TestArmarXlsx(t *testing.T) {
-	b, err := armarXlsx([]string{"Nombre", "Dónde está"}, [][]string{{"A & B", "Solo Cloud"}, {"C", "En los 2"}, {"2017-06-15", ""}})
+	b, err := armarXlsx([]string{"Nombre", "Dónde está"}, [][]string{{"A & B", "Solo Cloud"}, {"C", "En los 2"}, {"2017-06-15", ""}}, "Clientes", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,5 +49,18 @@ func TestArmarXlsx(t *testing.T) {
 	x, _ := io.ReadAll(h)
 	if !bytes.Contains(x, []byte(`s="2"><is><t xml:space="preserve">Solo Cloud`)) {
 		t.Fatal("falta el color de Solo Cloud")
+	}
+}
+
+func TestArmarXlsxNumerosYTotales(t *testing.T) {
+	b, err := armarXlsx([]string{"Empleado", "Importe"}, [][]string{{"Ana", "10.5"}, {"Total Ana", "10.5"}}, "Consumos", []bool{false, true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, _ := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	h, _ := zr.Open("xl/worksheets/sheet1.xml")
+	x, _ := io.ReadAll(h)
+	if !bytes.Contains(x, []byte(`<c r="B2" s="6"><v>10.5</v>`)) || !bytes.Contains(x, []byte(`<c r="B3" s="7"><v>10.5</v>`)) || !bytes.Contains(x, []byte(`<c r="A3" t="inlineStr" s="1">`)) {
+		t.Fatal(string(x))
 	}
 }
