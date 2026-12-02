@@ -1960,9 +1960,10 @@ $('dropCli').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) cl
 // ================= Consumos Conatel y Vivion (Cliente Gout) =================
 // Filas ordenadas por empleado, con subtotal de cada empleado y total general de las columnas numéricas.
 function agruparPorEmpleado(t){
-  // El empleado es Empresa + Numero + Email2 (así viene la exportación de Gout); si no, una columna «Empleado»
-  const emp = t.cols.map((c, k) => /^(empresa|n[uú]mero|email2?|.*emplead.*)$/i.test(c.name.trim()) ? k : -1).filter(k => k >= 0);
-  if (!emp.length) throw new Error('La exportación no tiene columnas de empleado (Empresa, Numero, Email2). Trae: ' + t.cols.map(c => c.name).join(', '));
+  // Se agrupa por la columna Numero (así viene la exportación de Gout); si no está, por una columna «Empleado»
+  const k0 = [/^n[uú]mero$/i, /emplead/i].map(re => t.cols.findIndex(c => re.test(c.name.trim()))).find(k => k >= 0);
+  if (k0 == null) throw new Error('La exportación no tiene la columna «Numero». Trae: ' + t.cols.map(c => c.name).join(', '));
+  const emp = [k0];
   // shortcut: no se suman códigos, números de línea ni teléfonos (se reconocen por el nombre); ajustar con el CSV real
   const num = t.cols.map((c, k) => !emp.includes(k) && NUM_TYPES.test(c.type) && !/c[oó]d|n[uú]m|tel|^id\b/i.test(c.name));
   const n = v => +String(v).replace(',', '.') || 0;
