@@ -328,7 +328,7 @@ func writeAtomic(p string, b []byte) error {
 }
 
 // ---- Contraseña recordada (cifrada con DPAPI de Windows) ----
-var secretFiles = map[string]string{"": "credencial.bin", "migrate": "credencial_migrate.bin", "clientes": "credencial_clientes.bin"}
+var secretFiles = map[string]string{"": "credencial.bin", "migrate": "credencial_migrate.bin", "clientes": "credencial_clientes.bin", "consumos": "credencial_consumos.bin"}
 
 func handleSecret(w http.ResponseWriter, r *http.Request) {
 	file, ok := secretFiles[r.URL.Query().Get("key")]

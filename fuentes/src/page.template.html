@@ -158,6 +158,11 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div class="tab hidden" id="tab-con">
 <section>
 <h2>Consumos Conatel y Vivion</h2>
+<div class="grid">
+<label>Email del cliente (CloudLicense)<input type="text" id="coEmail" autocomplete="off"></label>
+<label>Contraseña<input type="password" id="coPass" autocomplete="new-password" placeholder=""></label>
+</div>
+<div class="btns"><button class="sec" id="coConn">Guardar y conectar</button></div>
 <div id="coSes"></div>
 <div class="grid" style="margin-top:8px">
 <label>ID de la exportación<input type="text" id="coId" placeholder="número o GUID"></label>
@@ -1317,7 +1322,7 @@ $('brLogin').onclick = async () => {
     if (!token || !address) throw new Error('Login sin token: revisa email y contraseña. Respuesta: ' + r.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200));
     const port = xmlVal(doc, 'port'), secure = xmlVal(doc, 'secure') !== 'false';
     const defPort = secure ? '443' : '80';
-    SES.token = token; SES.address = address; SES.customerId = xmlVal(doc, 'customerId');
+    SES.token = token; SES.email = email; SES.address = address; SES.customerId = xmlVal(doc, 'customerId');
     SES.base = (secure ? 'https://' : 'http://') + address + (port && port !== defPort ? ':' + port : '');
     $('brPass').value = '';
     out.innerHTML = '<div class="msg ok">Conectado · servidor <b>' + esc(address) + '</b> · cliente ' + esc(SES.customerId) + '</div>';
@@ -1328,7 +1333,7 @@ $('brLogin').onclick = async () => {
 $('brLogout').onclick = async () => {
   if (!SES.token) return;
   try { await http('GET', SES.base + '/ErpCloud/session/logout', { headers: authH() }); } catch(e){}
-  SES.token = ''; $('brLogout').disabled = true;
+  SES.token = ''; SES.email = ''; $('brLogout').disabled = true;
   $('brSession').innerHTML = '<div class="msg">Sesión cerrada.</div>';
   SES.customerId = ''; $('brClient').classList.add('hidden'); savedRenderAll();
 };
@@ -1961,12 +1966,32 @@ function agruparPorEmpleado(t){
 }
 $('coDiaI').value = isoDay(new Date()); $('coMesI').value = isoDay(new Date()).slice(0, 7);
 document.querySelectorAll('input[name=coKind]').forEach(r => r.onchange = () => { const mes = r.value === 'mes'; $('coDia').classList.toggle('hidden', mes); $('coMes').classList.toggle('hidden', !mes); });
-// El ID de la exportación se recuerda por cliente
-function coPrep(){
-  $('coSes').innerHTML = SES.token ? '<div class="msg ok">Conectado · cliente <b>' + esc($('brClientName').value || SES.customerId) + '</b></div>'
-    : '<div class="msg warn">Primero conéctate al cliente en <a href="#" id="coIr">Probar en HiOffice (Bridge)</a>.</div>';
-  if ($('coIr')) $('coIr').onclick = e => { e.preventDefault(); showTab('bridge'); };
+// El cliente (email y contraseña) se guarda cifrado aparte del de Configuración; el ID de la exportación se recuerda por cliente
+const coSecret = (method, v) => fetch('/__helper/secret?key=consumos', { method, headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: method === 'PUT' ? JSON.stringify({ value: v }) : undefined, cache: 'no-store' }).then(r => r.json()).catch(e => ({ error: e.message }));
+function coPinta(){
+  $('coSes').innerHTML = SES.token ? '<div class="msg ok">Conectado · cliente <b>' + esc($('brClientName').value || SES.customerId) + '</b>' + (SES.email ? ' (' + esc(SES.email) + ')' : '') + '</div>'
+    : '<div class="msg warn">Escribe el email y la contraseña del cliente y pulsa «Guardar y conectar».</div>';
   if (SES.customerId) $('coId').value = lsGet('hio-consumos-' + SES.customerId) || $('coId').value;
+}
+async function coConectar(email, pass){
+  $('brEmail').value = email; $('brPass').value = pass;
+  $('coSes').innerHTML = '<div class="msg">Conectando…</div>';
+  await $('brLogin').onclick();
+  if (SES.token) coPinta(); else $('coSes').innerHTML = $('brSession').innerHTML;
+}
+$('coConn').onclick = async () => {
+  const email = $('coEmail').value.trim(), pass = $('coPass').value;
+  if (!email || !pass){ $('coSes').innerHTML = '<div class="msg warn">Escribe email y contraseña del cliente.</div>'; return; }
+  if (HELPER.secrets){ const r = await coSecret('PUT', JSON.stringify({ email, pass })); if (r.error) { $('coSes').innerHTML = '<div class="msg err">No se pudo guardar: ' + esc(r.error) + '</div>'; return; } }
+  $('coPass').value = ''; $('coPass').placeholder = '(guardada)';
+  await coConectar(email, pass);
+};
+async function coPrep(){
+  const g = HELPER.secrets ? await coSecret('GET') : {};
+  let c = null; try { c = JSON.parse(g.value || 'null'); } catch(e){}
+  if (c) { $('coEmail').value = c.email; $('coPass').placeholder = '(guardada — escribe sólo para cambiarla)'; }
+  // Si no estás conectado a este cliente, se conecta solo con lo guardado
+  if (c && SES.email !== c.email) await coConectar(c.email, c.pass); else coPinta();
 }
 $('tabsNav').querySelector('[data-tab="con"]').addEventListener('click', coPrep);
 document.querySelector('.hcard[data-go="con"]').addEventListener('click', coPrep);
