@@ -37,12 +37,14 @@ test('no confunde otro JSON con una exportación', () => {
   assert.strictEqual(hioTables([]), null);
 });
 
-test('Consumos: agrupa por Numero con subtotal y total general', () => {
-  const { agruparPorEmpleado } = new Function(numTypes + pick('agruparPorEmpleado') + 'return { agruparPorEmpleado };')();
+test('Consumos: una fila por Numero con el total de Neto y el total general', () => {
+  const { totalesPorNumero, detallePorNumero } = new Function(numTypes + pick('totalesPorNumero') + pick('detallePorNumero') + 'return { totalesPorNumero, detallePorNumero };')();
   const t = { cols: ['Empresa', 'Numero', 'Email2', 'Cód. Doc.', 'Neto'].map((name, k) => ({ key: String(k), name, type: k > 0 && k !== 2 ? 'FLOAT' : 'STRING' })),
     rows: [['VIVION', '2', 'b@v', '9', '70'], ['CONATEL', '1', 'a@c', '8', '100,5'], ['VIVION', '2', 'b@v', '7', '30']] };
-  const x = agruparPorEmpleado(t);
-  assert.deepStrictEqual(x.num, [false, false, false, false, true]);
-  assert.deepStrictEqual(x.filas.map(r => r[1] + '|' + r[4]), ['1|100.5', 'Total 1|100.5', '2|70', '2|30', 'Total 2|100', 'Total general|200.5']);
+  const x = totalesPorNumero(t);
+  assert.deepStrictEqual(x.cab, ['Empresa', 'Numero', 'Email2', 'Neto']);
+  assert.deepStrictEqual(x.num, [false, false, false, true]);
+  assert.deepStrictEqual(x.filas, [['CONATEL', '1', 'a@c', '100.5'], ['VIVION', '2', 'b@v', '100'], ['', 'Total general', '', '200.5']]);
   assert.strictEqual(x.empleados, 2);
+  assert.deepStrictEqual(detallePorNumero(t).filas.map(r => r[1] + '|' + r[4]), ['1|100.5', 'Total 1|100.5', '2|70', '2|30', 'Total 2|100', 'Total general|200.5']);
 });

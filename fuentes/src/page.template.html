@@ -1958,8 +1958,8 @@ $('dropCli').ondragover = e => { e.preventDefault(); };
 $('dropCli').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) cliExcel(e.dataTransfer.files[0]); };
 
 // ================= Consumos Conatel y Vivion (Cliente Gout) =================
-// Filas ordenadas por empleado, con subtotal de cada empleado y total general de las columnas numéricas.
-function agruparPorEmpleado(t){
+// Hoja «Detalle»: cada consumo, ordenado por Numero, con subtotal de cada Numero y total general de las columnas numéricas.
+function detallePorNumero(t){
   // Se agrupa por la columna Numero (así viene la exportación de Gout); si no está, por una columna «Empleado»
   const k0 = [/^n[uú]mero$/i, /emplead/i].map(re => t.cols.findIndex(c => re.test(c.name.trim()))).find(k => k >= 0);
   if (k0 == null) throw new Error('La exportación no tiene la columna «Numero». Trae: ' + t.cols.map(c => c.name).join(', '));
@@ -1976,7 +1976,21 @@ function agruparPorEmpleado(t){
     out.push(...filas.slice(i, j), total(filas.slice(i, j), 'Total ' + (clave(filas[i]).replace(/^[ ·]+|[ ·]+$/g, '') || '(sin empleado)')));
   }
   out.push(total(filas, 'Total general'));
-  return { cab: t.cols.map(c => c.name), filas: out, num, empleados: out.length - filas.length - 1 };
+  return { cab: t.cols.map(c => c.name), filas: out, num };
+}
+// Hoja «Totales»: una fila por Numero con la suma de Neto (sin el detalle de cada consumo) y el total general.
+// Quedan las columnas que no cambian dentro de cada Numero (Empresa, Email2…) y las que se suman.
+function totalesPorNumero(t){
+  const k0 = [/^n[uú]mero$/i, /emplead/i].map(re => t.cols.findIndex(c => re.test(c.name.trim()))).find(k => k >= 0);
+  const suma = t.cols.map((c, k) => k !== k0 && NUM_TYPES.test(c.type) && !/c[oó]d|n[uú]m|tel|^id\b/i.test(c.name));
+  const n = v => +String(v).replace(',', '.') || 0, r2 = x => String(Math.round(x * 100) / 100);
+  const grupos = new Map();
+  for (const r of t.rows) { const g = grupos.get(r[k0]); g ? g.push(r) : grupos.set(r[k0], [r]); }
+  const cols = t.cols.map((_, k) => k).filter(k => k === k0 || suma[k] || [...grupos.values()].every(g => g.every(r => r[k] === g[0][k])));
+  const filas = [...grupos.values()].map(g => cols.map(k => suma[k] ? r2(g.reduce((s, r) => s + n(r[k]), 0)) : g[0][k]))
+    .sort((a, b) => a[cols.indexOf(k0)].localeCompare(b[cols.indexOf(k0)], 'es', { numeric: true }));
+  filas.push(cols.map(k => k === k0 ? 'Total general' : suma[k] ? r2(t.rows.reduce((s, r) => s + n(r[k]), 0)) : ''));
+  return { cab: cols.map(k => t.cols[k].name), filas, num: cols.map(k => suma[k]), empleados: grupos.size };
 }
 $('coDiaI').value = isoDay(new Date()); $('coMesI').value = isoDay(new Date()).slice(0, 7);
 document.querySelectorAll('input[name=coKind]').forEach(r => r.onchange = () => { const mes = r.value === 'mes'; $('coDia').classList.toggle('hidden', mes); $('coMes').classList.toggle('hidden', !mes); });
@@ -2029,11 +2043,12 @@ $('coRun').onclick = async () => {
     if (!tabs){ const d = (normalizeDocs(r.json()) || []).find(d => d.known && (d.type === 1 || /\.csv$/i.test(d.name || ''))); if (d) tabs = tableFromCsv(decodeText(bytesFromB64(d.data))); }
     if (!tabs) throw new Error('La exportación no devolvió una tabla ni un CSV.');
     if (!tabs[0].rows.length){ out.innerHTML = '<div class="msg warn">La exportación no trajo filas para ' + (mes ? 'ese mes' : 'ese día') + '.</div>'; return; }
-    const x = agruparPorEmpleado(tabs[0]);
-    const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ cab: x.cab, filas: x.filas, hoja: 'Consumos', num: x.num }) });
+    const d = detallePorNumero(tabs[0]), x = totalesPorNumero(tabs[0]);
+    const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hojas: [
+      { nombre: 'Totales por Numero', cab: x.cab, filas: x.filas, num: x.num }, { nombre: 'Detalle', cab: d.cab, filas: d.filas, num: d.num }] }) });
     if (!res.ok) throw new Error('No se pudo armar el Excel.');
     download('Consumos_Conatel_Vivion_' + (mes ? m : from) + '.xlsx', await res.blob(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    out.innerHTML = '<div class="msg ok">Listo: ' + tabs[0].rows.length + ' fila(s) de ' + x.empleados + ' empleado(s).</div>';
+    out.innerHTML = '<div class="msg ok">Listo: ' + tabs[0].rows.length + ' consumo(s) de ' + x.empleados + ' Numero(s).</div>';
   } catch(e){ out.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>' + respDetail(r, true); }
 };
 </script>
