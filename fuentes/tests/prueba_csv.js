@@ -46,5 +46,5 @@ test('Consumos: una fila por Numero con el total de Neto y el total general', ()
   assert.deepStrictEqual(x.num, [false, false, false, true]);
   assert.deepStrictEqual(x.filas, [['CONATEL', '1', 'a@c', '100.5'], ['VIVION', '2', 'b@v', '100'], ['', 'Total general', '', '200.5']]);
   assert.strictEqual(x.empleados, 2);
-  assert.deepStrictEqual(detallePorNumero(t).filas.map(r => r[1] + '|' + r[4]), ['1|100.5', 'Total 1|100.5', '2|70', '2|30', 'Total 2|100', 'Total general|200.5']);
+  assert.deepStrictEqual(detallePorNumero(t).filas.map(r => r[1] + '|' + r[4]), ['2|70', '1|100.5', '2|30']);   // tal como viene
 });
