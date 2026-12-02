@@ -1987,7 +1987,8 @@ async function coConectar(email, pass){
   $('brEmail').value = email; $('brPass').value = pass;
   $('coSes').innerHTML = '<div class="msg">Conectando…</div>';
   await $('brLogin').onclick();
-  if (SES.token) coPinta(); else $('coSes').innerHTML = $('brSession').innerHTML;
+  // Si el login falla queda la sesión anterior (otro cliente): no mostrarla como conectada
+  if (SES.token && SES.email === email) coPinta(); else $('coSes').innerHTML = $('brSession').innerHTML + '<div class="msg warn">No se pudo conectar a ' + esc(email) + '.</div>';
 }
 $('coConn').onclick = async () => {
   const email = $('coEmail').value.trim(), pass = $('coPass').value;
