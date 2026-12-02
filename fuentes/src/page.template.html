@@ -1958,25 +1958,11 @@ $('dropCli').ondragover = e => { e.preventDefault(); };
 $('dropCli').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) cliExcel(e.dataTransfer.files[0]); };
 
 // ================= Consumos Conatel y Vivion (Cliente Gout) =================
-// Hoja «Detalle»: cada consumo, ordenado por Numero, con subtotal de cada Numero y total general de las columnas numéricas.
+// Hoja «Detalle»: las filas tal como vienen de HiOffice; sólo Neto (y otras columnas que se suman) pasa a número.
 function detallePorNumero(t){
-  // Se agrupa por la columna Numero (así viene la exportación de Gout); si no está, por una columna «Empleado»
-  const k0 = [/^n[uú]mero$/i, /emplead/i].map(re => t.cols.findIndex(c => re.test(c.name.trim()))).find(k => k >= 0);
-  if (k0 == null) throw new Error('La exportación no tiene la columna «Numero». Trae: ' + t.cols.map(c => c.name).join(', '));
-  const emp = [k0];
-  // shortcut: no se suman códigos, números de línea ni teléfonos (se reconocen por el nombre); ajustar con el CSV real
-  const num = t.cols.map((c, k) => !emp.includes(k) && NUM_TYPES.test(c.type) && !/c[oó]d|n[uú]m|tel|^id\b/i.test(c.name));
-  const n = v => +String(v).replace(',', '.') || 0;
-  const clave = r => emp.map(k => r[k]).join(' · ');
-  const filas = t.rows.map(r => r.map((v, k) => num[k] ? String(n(v)) : v)).sort((a, b) => clave(a).localeCompare(clave(b), 'es', { numeric: true }));
-  const total = (g, etiqueta) => t.cols.map((_, k) => k === emp[0] ? etiqueta : num[k] ? String(Math.round(g.reduce((s, r) => s + n(r[k]), 0) * 100) / 100) : '');
-  const out = [];
-  for (let i = 0, j; i < filas.length; i = j){
-    for (j = i; j < filas.length && clave(filas[j]) === clave(filas[i]); j++);
-    out.push(...filas.slice(i, j), total(filas.slice(i, j), 'Total ' + (clave(filas[i]).replace(/^[ ·]+|[ ·]+$/g, '') || '(sin empleado)')));
-  }
-  out.push(total(filas, 'Total general'));
-  return { cab: t.cols.map(c => c.name), filas: out, num };
+  if (![/^n[uú]mero$/i, /emplead/i].some(re => t.cols.some(c => re.test(c.name.trim())))) throw new Error('La exportación no tiene la columna «Numero». Trae: ' + t.cols.map(c => c.name).join(', '));
+  const num = t.cols.map(c => !/^n[uú]mero$|emplead/i.test(c.name.trim()) && NUM_TYPES.test(c.type) && !/c[oó]d|n[uú]m|tel|^id\b/i.test(c.name));
+  return { cab: t.cols.map(c => c.name), filas: t.rows.map(r => r.map((v, k) => num[k] ? String(+String(v).replace(',', '.') || 0) : v)), num };
 }
 // Hoja «Totales»: una fila por Numero con la suma de Neto (sin el detalle de cada consumo) y el total general.
 // Quedan las columnas que no cambian dentro de cada Numero (Empresa, Email2…) y las que se suman.
