@@ -62,6 +62,6 @@ test('revisión de clientes HIOPOS Uruguay: saca demos y pruebas, limpia el alia
     fila('Café(1)', 'Café(2)', 'Mozo', '-'),
     fila('Té(1)', 'Té(2)', 'Mozo', '120 Días')]);
   assert.strictEqual(r.total, 7);
-  assert.deepStrictEqual(r.filas.map(f => [f[1], f[6], f[8]]), [['TÉ(1)', 'MOZO', '120 DÍAS'], ['BAR(1)', 'CAJA 1', '3 DÍAS'], ['CAFÉ(1)', 'MOZO', '-']]);
-  assert.deepStrictEqual(r.filas[0], ['DIST', 'TÉ(1)', 'COMERCIAL', '1', 'TÉ(2)', '2', 'MOZO', 'HOSTELERÍA', '120 DÍAS', '1.0', 'CALLE 1']);
+  assert.deepStrictEqual(r.filas.map(f => [f[1], f[6]]), [['TÉ(1)', 'MOZO'], ['BAR(1)', 'CAJA 1'], ['CAFÉ(1)', 'MOZO']]);
+  assert.deepStrictEqual(r.filas[0], ['DIST', 'TÉ(1)', 'COMERCIAL', '1', 'TÉ(2)', '2', 'MOZO', 'HOSTELERÍA', '1.0', 'CALLE 1']);
 });
