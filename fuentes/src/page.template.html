@@ -191,7 +191,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div class="tab hidden" id="tab-rcu">
 <section>
 <h2>Revisión cantidad clientes HIOPOS Uruguay</h2>
-<p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel de terminales exportado del cloud. Saca los que tienen «DEMO» en el nombre, «AMBIENTE PRUEBAS» y los alias con «prueba»; deja el alias sin lo que viene después de <code>&lt;span</code>; ordena por última conexión (la más vieja primero) y pasa todo a mayúsculas.</p>
+<p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel de terminales exportado del cloud. Saca los que tienen «DEMO» en el nombre, «AMBIENTE PRUEBAS» y los alias con «prueba»; deja el alias sin lo que viene después de <code>&lt;span</code>; ordena por última conexión (la más vieja primero, sin poner esa columna en el Excel) y pasa todo a mayúsculas.</p>
 <div class="drop" id="dropRcu"><b>Arrastra aquí el Excel (.xlsx)</b> o haz clic<input type="file" id="fileRcu" accept=".xlsx" hidden></div>
 <div id="rcuOut"></div>
 </section>
@@ -1980,7 +1980,8 @@ function rcuArmar(filas){
     .map(f => { f[6] = f[6].split('<span')[0]; return f; })
     .filter(f => ![f[1], f[2], f[4], f[6]].some(x => x.toUpperCase().includes('DEMO')) && !f.join(' ').toUpperCase().includes('AMBIENTE PRUEBAS') && !/prueba/i.test(f[6]))
     .sort((a, b) => dias(b[8]) - dias(a[8]));
-  return { total: filas.length - h - 1, filas: filasOk.map(f => f.map(x => x.toLocaleUpperCase('es'))) };
+  // La última conexión sólo ordena: no va en el Excel de salida
+  return { total: filas.length - h - 1, filas: filasOk.map(f => f.filter((x, i) => i !== 8).map(x => x.toLocaleUpperCase('es'))) };
 }
 async function rcuExcel(file){
   const out = $('rcuOut');
@@ -1989,7 +1990,7 @@ async function rcuExcel(file){
     const j = await cliApi('/__helper/xlsx', { method: 'POST', body: file });
     if (j.error) throw new Error(j.error);
     const r = rcuArmar(j.filas);
-    const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hojas: [{ Nombre: 'Terminales', Cab: RCU_COLS.map(c => c[1]), Filas: r.filas }] }) });
+    const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hojas: [{ Nombre: 'Terminales', Cab: RCU_COLS.filter((c, i) => i !== 8).map(c => c[1]), Filas: r.filas }] }) });
     if (!res.ok) throw new Error('No se pudo armar el Excel.');
     download('Revision_clientes_HIOPOS_Uruguay.xlsx', await res.blob(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     out.innerHTML = '<div class="msg ok">Listo: quedaron ' + r.filas.length + ' terminales (se sacaron ' + (r.total - r.filas.length) + ' de ' + r.total + ').</div>';
