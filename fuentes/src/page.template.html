@@ -1993,7 +1993,7 @@ async function rcuExcel(file){
     const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hojas: [{ Nombre: 'Terminales', Cab: RCU_COLS.filter((c, i) => i !== 8).map(c => c[1]), Filas: r.filas }] }) });
     if (!res.ok) throw new Error('No se pudo armar el Excel.');
     download('Revision_clientes_HIOPOS_Uruguay.xlsx', await res.blob(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    out.innerHTML = '<div class="msg ok">Listo: quedaron ' + r.filas.length + ' terminales (se sacaron ' + (r.total - r.filas.length) + ' de ' + r.total + ').</div>';
+    out.innerHTML = '<div class="msg ok">Listo: <b>' + new Set(r.filas.map(f => f[1])).size + ' clientes</b> en <b>' + r.filas.length + ' filas</b> (se sacaron ' + (r.total - r.filas.length) + ' de ' + r.total + ').</div>' + cliTabla(RCU_COLS.filter((c, i) => i !== 8).map(c => c[1]), r.filas);
   } catch(e){ out.innerHTML = '<div class="msg err">' + esc(cliErr(e)) + '</div>'; }
 }
 $('dropRcu').onclick = () => $('fileRcu').click();
