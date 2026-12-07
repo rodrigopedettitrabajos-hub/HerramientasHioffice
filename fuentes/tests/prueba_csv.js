@@ -48,3 +48,20 @@ test('Consumos: una fila por Numero con el total de Neto y el total general', ()
   assert.strictEqual(x.empleados, 2);
   assert.deepStrictEqual(detallePorNumero(t).filas.map(r => r[1] + '|' + r[4]), ['2|70', '1|100.5', '2|30']);   // tal como viene
 });
+
+test('revisión de clientes HIOPOS Uruguay: saca demos y pruebas, limpia el alias, ordena y pasa a mayúsculas', () => {
+  const rcuArmar = new Function(src.match(/const RCU_COLS = .*;/)[0] + pick('rcuArmar') + 'return rcuArmar;')();
+  const cab = ['Distribuidor', 'Cliente', 'Cliente NIF', 'Establecimiento', 'Alias', 'Tipo', 'Descon.', 'Últm. conex.', '', 'V.Instalada', 'Nombre comercial', 'NIF', 'Dirección', 'Email'];
+  const fila = (cli, est, ali, con) => ['Dist', cli, '1', est, ali, 'Hostelería', '0', con, 'img.png', '1.0', 'Comercial', '2', 'Calle 1', 'a@b.c'];
+  const r = rcuArmar([['Terminales'], cab,
+    fila('Bar(1)', 'Bar(2)', 'Caja 1<span style="x">(9)</span>', '3 Días'),
+    fila('DEMO x(1)', 'Bar(2)', 'Caja', '9 Días'),
+    fila('Bar(1)', 'Local demo(2)', 'Caja', '9 Días'),
+    fila('AMBIENTE PRUEBAS z(1)', 'Bar(2)', 'Caja', '9 Días'),
+    fila('Bar(1)', 'Bar(2)', 'Pruebas', '9 Días'),
+    fila('Café(1)', 'Café(2)', 'Mozo', '-'),
+    fila('Té(1)', 'Té(2)', 'Mozo', '120 Días')]);
+  assert.strictEqual(r.total, 7);
+  assert.deepStrictEqual(r.filas.map(f => [f[1], f[6], f[8]]), [['TÉ(1)', 'MOZO', '120 DÍAS'], ['BAR(1)', 'CAJA 1', '3 DÍAS'], ['CAFÉ(1)', 'MOZO', '-']]);
+  assert.deepStrictEqual(r.filas[0], ['DIST', 'TÉ(1)', 'COMERCIAL', '1', 'TÉ(2)', '2', 'MOZO', 'HOSTELERÍA', '120 DÍAS', '1.0', 'CALLE 1']);
+});

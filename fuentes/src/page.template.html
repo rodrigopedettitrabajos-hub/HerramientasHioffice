@@ -158,12 +158,13 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div class="homegrid">
 <button class="hcard" data-go="cfe"><span class="ic">🧾</span><span><b>Lector de CFE</b><span class="d">Leer una carpeta de XML de comprobantes fiscales y exportarla a CSV o Excel.</span></span></button>
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
+<button class="hcard" data-go="rcu"><span class="ic">#</span><span><b>Revisión cantidad clientes HIOPOS Uruguay</b><span class="d">Limpiar el Excel de terminales del cloud (sin demos ni pruebas) y ordenarlo por última conexión.</span></span></button>
 </div>
 </div>
 <nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
 <div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Probar en HiOffice (Bridge)</button></div></div>
 <div class="dd"><button class="ddh">Cliente Gout ▾</button><div class="ddm"><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
-<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button></div></div></nav>
+<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button></div></div></nav>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
 <div class="tab hidden" id="tab-con">
 <section>
@@ -187,6 +188,14 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 </section>
 </div>
 <div class="tab hidden" id="tab-liq"><iframe class="toolframe" id="frame-liq" title="Unificador de liquidación"></iframe></div>
+<div class="tab hidden" id="tab-rcu">
+<section>
+<h2>Revisión cantidad clientes HIOPOS Uruguay</h2>
+<p style="font-size:13px;color:var(--muted);margin:0 0 10px">El Excel de terminales exportado del cloud. Saca los que tienen «DEMO» en el nombre, «AMBIENTE PRUEBAS» y los alias con «prueba»; deja el alias sin lo que viene después de <code>&lt;span</code>; ordena por última conexión (la más vieja primero) y pasa todo a mayúsculas.</p>
+<div class="drop" id="dropRcu"><b>Arrastra aquí el Excel (.xlsx)</b> o haz clic<input type="file" id="fileRcu" accept=".xlsx" hidden></div>
+<div id="rcuOut"></div>
+</section>
+</div>
 <div class="tab hidden" id="tab-cli">
 <section>
 <div class="row"><input type="text" id="cliQ" placeholder="Buscar por nombre fiscal, nombre fantasía o RUT" style="flex:1"><button class="sec" id="cliCfgBtn">⚙ Conexión</button></div>
@@ -1956,6 +1965,40 @@ $('dropCli').onclick = () => $('fileCli').click();
 $('fileCli').onchange = e => { if (e.target.files[0]) cliExcel(e.target.files[0]); e.target.value = ''; };
 $('dropCli').ondragover = e => { e.preventDefault(); };
 $('dropCli').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) cliExcel(e.dataTransfer.files[0]); };
+
+// ================= Revisión cantidad clientes HIOPOS Uruguay =================
+// [columna del Excel del cloud, encabezado de salida]
+const RCU_COLS = [['Distribuidor', 'DISTRIBUIDOR'], ['Cliente', 'CLIENTE'], ['Nombre comercial', 'NOMBRE COMERCIAL'], ['Cliente NIF', 'RUT CLIENTE'], ['Establecimiento', 'ESTABLECIMIENTO'], ['NIF', 'RUT SUCURSAL'], ['Alias', 'ALIAS'], ['Tipo', 'TIPO'], ['Últm. conex.', 'ÚLTM. CONEX.'], ['V.Instalada', 'V.INSTALADA'], ['Dirección', 'DIRECCIÓN']];
+function rcuArmar(filas){
+  const h = filas.findIndex(f => f.includes('Alias') && f.includes('Últm. conex.'));
+  if (h < 0) throw new Error('No encontré las columnas «Alias» y «Últm. conex.» en el Excel.');
+  const ix = RCU_COLS.map(([n]) => filas[h].indexOf(n)), falta = RCU_COLS.filter((c, i) => ix[i] < 0).map(c => c[0]);
+  if (falta.length) throw new Error('Faltan columnas en el Excel: ' + falta.join(', ') + '.');
+  const [, iCli, iCom, , iEst, , iAli, , iCon] = ix;
+  const dias = v => { const n = parseInt(v, 10); return isNaN(n) ? -1 : n; };   // «-» (nunca se conectó) va al final
+  const filasOk = filas.slice(h + 1).filter(f => f.some(x => x)).map(f => ix.map(i => String(f[i] || '')))
+    .map(f => { f[6] = f[6].split('<span')[0]; return f; })
+    .filter(f => ![f[1], f[2], f[4], f[6]].some(x => x.toUpperCase().includes('DEMO')) && !f.join(' ').toUpperCase().includes('AMBIENTE PRUEBAS') && !/prueba/i.test(f[6]))
+    .sort((a, b) => dias(b[8]) - dias(a[8]));
+  return { total: filas.length - h - 1, filas: filasOk.map(f => f.map(x => x.toLocaleUpperCase('es'))) };
+}
+async function rcuExcel(file){
+  const out = $('rcuOut');
+  out.innerHTML = '<div class="msg">Leyendo ' + esc(file.name) + '…</div>';
+  try {
+    const j = await cliApi('/__helper/xlsx', { method: 'POST', body: file });
+    if (j.error) throw new Error(j.error);
+    const r = rcuArmar(j.filas);
+    const res = await fetch('/__helper/xlsx-salida', { method: 'POST', headers: { 'X-Helper-Token': HELPER.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ hojas: [{ Nombre: 'Terminales', Cab: RCU_COLS.map(c => c[1]), Filas: r.filas }] }) });
+    if (!res.ok) throw new Error('No se pudo armar el Excel.');
+    download('Revision_clientes_HIOPOS_Uruguay.xlsx', await res.blob(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    out.innerHTML = '<div class="msg ok">Listo: quedaron ' + r.filas.length + ' terminales (se sacaron ' + (r.total - r.filas.length) + ' de ' + r.total + ').</div>';
+  } catch(e){ out.innerHTML = '<div class="msg err">' + esc(cliErr(e)) + '</div>'; }
+}
+$('dropRcu').onclick = () => $('fileRcu').click();
+$('fileRcu').onchange = e => { if (e.target.files[0]) rcuExcel(e.target.files[0]); e.target.value = ''; };
+$('dropRcu').ondragover = e => { e.preventDefault(); };
+$('dropRcu').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) rcuExcel(e.dataTransfer.files[0]); };
 
 // ================= Consumos Conatel y Vivion (Cliente Gout) =================
 // Hoja «Detalle»: las filas tal como vienen de HiOffice; sólo Neto (y otras columnas que se suman) pasa a número.
