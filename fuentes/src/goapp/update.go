@@ -27,20 +27,24 @@ var releaseAPI = "https://api.github.com/repos/rodrigopedettitrabajos-hub/Herram
 
 var nueva struct{ tag, url string } // versión publicada distinta de la que corre (protegida por mu)
 
-// Revisa al abrir y cada 6 horas. Las compilaciones locales ("dev") no se actualizan solas.
+// Revisa al abrir y cada hora; si aparece una versión nueva con el programa abierto, avisa desde el ícono. Las compilaciones locales ("dev") no se actualizan solas.
 func watchReleases() {
 	if version == "dev" {
 		return
 	}
-	for {
+	for primera := true; ; primera = false {
 		if tag, url, err := latestRelease(); err != nil {
 			log.Printf("No se pudo consultar la última versión: %v", err)
 		} else if tag != version && url != "" {
 			mu.Lock()
+			ya := nueva.tag == tag
 			nueva.tag, nueva.url = tag, url
 			mu.Unlock()
+			if !ya && !primera { // al abrir no: la página la instala sola en el primer minuto
+				avisarVersion(tag)
+			}
 		}
-		time.Sleep(6 * time.Hour)
+		time.Sleep(time.Hour)
 	}
 }
 

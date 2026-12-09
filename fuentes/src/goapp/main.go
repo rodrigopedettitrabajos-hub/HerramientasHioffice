@@ -542,25 +542,9 @@ func main() {
 			mu.Lock()
 			lp, saw := lastPing, sawPing
 			mu.Unlock()
-			if (saw && time.Since(lp) > idle) || (!saw && time.Since(start) > 5*time.Minute) {
-				if !hayBandeja {
-					log.Printf("Sin páginas abiertas: cerrando.")
-					return
-				}
-				// En segundo plano nadie ve el aviso de versión nueva: se instala sola y se reabre sin abrir el navegador.
-				if newRelease() {
-					if err := applyRelease(); err != nil {
-						log.Printf("No se pudo actualizar en segundo plano: %v", err)
-						mu.Lock()
-						nueva.tag = "" // se reintenta en la próxima revisión (6 h), no cada 15 s
-						mu.Unlock()
-					} else {
-						select {
-						case restart <- struct{}{}:
-						default:
-						}
-					}
-				}
+			if !hayBandeja && ((saw && time.Since(lp) > idle) || (!saw && time.Since(start) > 5*time.Minute)) {
+				log.Printf("Sin páginas abiertas: cerrando.")
+				return
 			}
 		}
 	}
