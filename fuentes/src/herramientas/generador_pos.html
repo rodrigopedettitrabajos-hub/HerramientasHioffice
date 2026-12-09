@@ -119,6 +119,21 @@ label {
   text-decoration: underline;
 }
 
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.check input {
+  width: auto;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 input, select {
   background: var(--card);
   border: 1px solid var(--border);
@@ -312,11 +327,25 @@ input:focus, select:focus {
           </select>
         </div>
 
-        <div class="field">
+        <div class="field" id="promoField">
           <label for="promo">Promo</label>
           <select id="promo">
             <option value="false" selected>false</option>
             <option value="true">true</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Versión 101+: suma Print, TaxRefund (no TaxRefound), sin Promo y sin PROV si es FISERV -->
+      <div class="row">
+        <label class="check"><input type="checkbox" id="v101"> Versión 101+</label>
+        <div class="field" id="printField" hidden>
+          <label for="print">Print</label>
+          <select id="print">
+            <option value="">ausente (no se imprime)</option>
+            <option value="0">0 - No se imprime</option>
+            <option value="1">1 - Solo copia de cliente</option>
+            <option value="2">2 - Copia de cliente y comercio</option>
           </select>
         </div>
       </div>
@@ -364,6 +393,8 @@ input:focus, select:focus {
   const clientAppEl = document.getElementById('clientApp');
   const productionEl = document.getElementById('production');
   const promoEl = document.getElementById('promo');
+  const v101El = document.getElementById('v101');
+  const printEl = document.getElementById('print');
   const outputEl = document.getElementById('output');
   const btnCopy = document.getElementById('btnCopy');
   const btnCopyText = document.getElementById('btnCopyText');
@@ -456,7 +487,13 @@ input:focus, select:focus {
 
     // Formato exacto:
     // PosID=57002166;Branch=1;UserID=1;SystemID=279658f7-143d-4c87-b354-810df640d850;TaxRefound=1;ClientApp=1;Production=true;PROV=RESONET;Promo=false
-    const result = `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo}`;
+    const v101 = v101El.checked, print = printEl.value;
+    document.getElementById('printField').hidden = !v101;
+    document.getElementById('promoField').hidden = v101;
+    // Versión 101+: PosID=...;TaxRefund=4;ClientApp=1;Production=true;Print=2 (sin Promo; PROV solo con RESONET; Print ausente = no va)
+    const result = v101
+      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=${clientApp};Production=${production}` + (prov === 'FISERV' ? '' : `;PROV=${prov}`) + (print ? `;Print=${print}` : '')
+      : `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo}`;
     outputEl.textContent = result;
 
     // Guardar estado
@@ -467,7 +504,9 @@ input:focus, select:focus {
       taxRefound: parseInt(taxRefound, 10),
       clientApp,
       production,
-      promo
+      promo,
+      v101,
+      print
     });
   }
 
@@ -492,6 +531,8 @@ input:focus, select:focus {
       if (data.clientApp) clientAppEl.value = data.clientApp;
       if (data.production) productionEl.value = data.production;
       if (data.promo) promoEl.value = data.promo;
+      v101El.checked = !!data.v101;
+      if (data.print !== undefined) printEl.value = data.print;
 
       updateTaxOptions(provEl.value, data.taxRefound);
       updateString();
@@ -526,6 +567,8 @@ input:focus, select:focus {
   clientAppEl.addEventListener('input', updateString);
   productionEl.addEventListener('change', updateString);
   promoEl.addEventListener('change', updateString);
+  v101El.addEventListener('change', updateString);
+  printEl.addEventListener('change', updateString);
 
   btnCopy.addEventListener('click', () => {
     const text = outputEl.textContent;
