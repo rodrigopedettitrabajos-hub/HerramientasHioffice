@@ -4,262 +4,45 @@
   <meta charset="UTF-8">
 <title>Generador POS</title>
 <style>
-:root {
-  --bg: #0f172a;
-  --card: #1e293b;
-  --border: #334155;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --primary: #38bdf8;
-  --primary-hover: #0ea5e9;
-  --success: #22c55e;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-body {
-  max-width: 380px;
-  background-color: var(--bg);
-  color: var(--text);
-  margin: 0 auto;
-  padding: 14px;
-}
-
-.popup-container {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-}
-
-.header-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(56, 189, 248, 0.15);
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.header h1 {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.header p {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.label-with-action {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.badge {
-  font-size: 0.65rem;
-  background: rgba(56, 189, 248, 0.12);
-  color: var(--primary);
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-weight: normal;
-}
-
-.btn-text {
-  background: transparent;
-  border: none;
-  color: var(--primary);
-  font-size: 0.7rem;
-  cursor: pointer;
-  padding: 0;
-}
-
-.btn-text:hover {
-  text-decoration: underline;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.check input {
-  width: auto;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-input, select {
-  background: var(--card);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 0.8rem;
-  outline: none;
-  transition: border-color 0.15s;
-  width: 100%;
-  min-width: 0;
-}
-
-select {
-  text-overflow: ellipsis;
-}
-
-input:focus, select:focus {
-  border-color: var(--primary);
-}
-
-.font-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.text-xs {
-  font-size: 0.72rem;
-}
-
-.tax-details {
-  background: #020617;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 0.72rem;
-}
-
-.tax-details summary {
-  color: var(--primary);
-  cursor: pointer;
-  font-weight: 600;
-  outline: none;
-}
-
-.tax-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 6px;
-  font-size: 0.7rem;
-}
-
-.tax-table th {
-  text-align: left;
-  color: var(--muted);
-  border-bottom: 1px solid var(--border);
-  padding: 3px 4px;
-  font-weight: 600;
-}
-
-.tax-table td {
-  padding: 3px 4px;
-  color: var(--text);
-  border-bottom: 1px solid rgba(51, 65, 85, 0.4);
-}
-
-.tax-table tr:last-child td {
-  border-bottom: none;
-}
-
-.tax-table tr.selected-row {
-  background: rgba(56, 189, 248, 0.15);
-  color: var(--primary);
-  font-weight: 600;
-}
-
-.result-box {
-  background: #020617;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
-  margin-top: 2px;
-}
-
-.result-label {
-  display: block;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 4px;
-}
-
-.result-text {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
-  color: var(--primary);
-  word-break: break-all;
-  user-select: all;
-  line-height: 1.4;
-}
-
-.btn-primary {
-  background: var(--primary);
-  color: #0f172a;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  transition: all 0.2s;
-}
-
-.btn-primary:hover {
-  background: var(--primary-hover);
-}
-
-.btn-primary.copied {
-  background: var(--success);
-  color: #ffffff;
-}
+/* Mismos colores que la página principal; el modo claro/oscuro lo pone el programa (data-theme) */
+:root{--bg:#f4f4f4;--card:#fff;--text:#1d2329;--muted:#5d6670;--line:#dde1e6;--accent:#d71920;--accent-text:#fff;--ok:#1e6b3a;--input:#fff;--chip:#fdeced;--grid:#e8e8e8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1c2026;--text:#e6e9ed;--muted:#9aa3ad;--line:#2e343c;--accent:#f0484e;--accent-text:#fff;--ok:#7fd69f;--input:#14171b;--chip:#3a2124;--grid:#1c2025;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1c2026;--text:#e6e9ed;--muted:#9aa3ad;--line:#2e343c;--accent:#f0484e;--accent-text:#fff;--ok:#7fd69f;--input:#14171b;--chip:#3a2124;--grid:#1c2025;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 24px 40px}
+.popup-container{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.header{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.header-icon{width:34px;height:34px;border-radius:8px;background:var(--chip);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.header h1{font-size:18px;margin:0}
+.header p{font-size:13px;color:var(--muted);margin:0}
+form{display:flex;flex-direction:column;gap:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+label{font-size:13px;color:var(--muted)}
+.label-with-action{display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:12px;background:var(--chip);color:var(--accent);padding:0 8px;border-radius:999px;font-weight:600}
+.check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
+.check input{width:auto;margin:0}
+[hidden]{display:none!important}
+input,select{background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:100%;min-width:0;outline:none}
+select{text-overflow:ellipsis}
+input:focus,select:focus{border-color:var(--accent)}
+.font-mono,.result-text{font-family:ui-monospace,Consolas,monospace}
+.text-xs{font-size:13px}
+.tax-details{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px}
+.tax-details summary{color:var(--accent);cursor:pointer;font-weight:600}
+.tax-table{width:100%;border-collapse:collapse;margin-top:6px}
+.tax-table th{text-align:left;color:var(--muted);border-bottom:1px solid var(--line);padding:4px 6px;font-weight:600}
+.tax-table td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.tax-table tr:last-child td{border-bottom:none}
+.tax-table tr.selected-row{background:var(--chip);color:var(--accent);font-weight:600}
+.result-box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.result-label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.result-text{font-size:14px;color:var(--text);word-break:break-all;user-select:all}
+.acciones{display:flex}
+.btn-primary{background:var(--accent);color:var(--accent-text);border:0;border-radius:7px;padding:10px 18px;font:600 15px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary.copied{background:var(--ok);color:#fff}
 </style>
 </head>
 <body>
@@ -279,7 +62,6 @@ input:focus, select:focus {
     </header>
 
     <form id="posForm" autocomplete="off">
-      <!-- Fila 1: Prov & PosID -->
       <div class="row">
         <div class="field">
           <label for="prov">Proveedor (PROV)</label>
@@ -288,36 +70,34 @@ input:focus, select:focus {
             <option value="FISERV">FISERV</option>
           </select>
         </div>
+        <!-- Versión 101+: suma Print, TaxRefund (no TaxRefound), sin Promo y sin PROV si es FISERV -->
+        <label class="check"><input type="checkbox" id="v101"> Versión 101+</label>
+      </div>
 
+      <div class="row">
         <div class="field">
           <label for="posId">PosID</label>
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
         </div>
-      </div>
-
-      <!-- Fila 2: SystemID -->
-      <div class="field">
-        <label for="systemId">SystemID</label>
-        <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
-      </div>
-
-      <!-- Fila 3: TaxRefound & ClientApp -->
-      <div class="row">
-        <div class="field">
-          <div class="label-with-action">
-            <label for="taxRefound">TaxRefound</label>
-            <span id="taxHint" class="badge">0 - 7</span>
-          </div>
-          <select id="taxRefound"></select>
-        </div>
-
         <div class="field">
           <label for="clientApp">ClientApp</label>
           <input type="text" id="clientApp" placeholder="1" value="1">
         </div>
       </div>
 
-      <!-- Fila 4: Production & Promo -->
+      <div class="field">
+        <label for="systemId">SystemID</label>
+        <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
+      </div>
+
+      <div class="field">
+        <div class="label-with-action">
+          <label for="taxRefound">TaxRefound</label>
+          <span id="taxHint" class="badge">0 - 7</span>
+        </div>
+        <select id="taxRefound"></select>
+      </div>
+
       <div class="row">
         <div class="field">
           <label for="production">Production</label>
@@ -326,7 +106,6 @@ input:focus, select:focus {
             <option value="false">false</option>
           </select>
         </div>
-
         <div class="field" id="promoField">
           <label for="promo">Promo</label>
           <select id="promo">
@@ -334,11 +113,6 @@ input:focus, select:focus {
             <option value="true">true</option>
           </select>
         </div>
-      </div>
-
-      <!-- Versión 101+: suma Print, TaxRefund (no TaxRefound), sin Promo y sin PROV si es FISERV -->
-      <div class="row">
-        <label class="check"><input type="checkbox" id="v101"> Versión 101+</label>
         <div class="field" id="printField" hidden>
           <label for="print">Print</label>
           <select id="print">
@@ -371,13 +145,13 @@ input:focus, select:focus {
         <div id="output" class="result-text" title="Clic para seleccionar"></div>
       </div>
 
-      <button type="button" id="btnCopy" class="btn-primary">
+      <div class="acciones"><button type="button" id="btnCopy" class="btn-primary">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
         </svg>
         <span id="btnCopyText">Copiar al portapapeles</span>
-      </button>
+      </button></div>
     </form>
   </div>
 
