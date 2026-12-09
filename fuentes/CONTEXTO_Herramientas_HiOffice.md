@@ -27,7 +27,7 @@ Tres funciones (pestañas):
 
 1. **Transformar**: convierte un dashboard/informe (tabla) en exportación CSV y al revés. Incluye vista previa de la estructura de la tabla y un configurador de nombres de columnas.
 2. **Validar JSON**: revisa sin conexión que un JSON de dashboard/exportación esté bien armado antes de subirlo a HiOffice.
-3. **Probar en HiOffice (Bridge)**: login con CloudLicense, lanzar exportaciones (ver/descargar el archivo) y lanzar importaciones (seguir estado y errores).
+3. **Tester de Bridges**: login con CloudLicense, lanzar exportaciones (ver/descargar el archivo) y lanzar importaciones (seguir estado y errores).
 
 ---
 

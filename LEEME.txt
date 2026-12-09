@@ -24,7 +24,7 @@ Archivos
 Pestañas
 1. Transformar: dashboard/informe <-> exportación, vista previa de la tabla y nombres de columnas.
 2. Validar JSON: revisa un JSON antes de subirlo a HiOffice.
-3. Probar en HiOffice (Bridge): lanzar una exportación y ver el archivo generado; lanzar una
+3. Tester de Bridges: lanzar una exportación y ver el archivo generado; lanzar una
    importación y seguir su estado. CUIDADO: una importación escribe datos reales.
 
 Seguridad
