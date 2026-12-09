@@ -11,7 +11,8 @@ html = html.split('__TPL_EXPORT__').join(r('plantilla_exportacion.json'))
 // Herramientas incluidas (cada una se muestra en su pestaña dentro de un iframe)
 const tool = f => JSON.stringify(fs.readFileSync(path.join(src, 'herramientas', f), 'utf8')).split('<').join('\\u003c');
 html = html.split('__TOOL_CFE__').join(tool('lector_cfe.html'))
-  .split('__TOOL_LIQ__').join(tool('unificador_liquidacion.html'));
+  .split('__TOOL_LIQ__').join(tool('unificador_liquidacion.html'))
+  .split('__TOOL_POS__').join(tool('generador_pos.html'));
 for (const p of [path.join(dist, 'Herramientas_HiOffice.html'), path.join(src, 'goapp', 'Herramientas_HiOffice.html')])
   fs.writeFileSync(p, html, 'utf8');
 console.log('HTML ok', html.length);
