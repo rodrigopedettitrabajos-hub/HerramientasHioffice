@@ -3,8 +3,8 @@ HERRAMIENTAS HIOFFICE
 
 Cómo se usa
 - Doble clic en Herramientas_HiOffice.exe. Se abre la herramienta en el navegador.
-- La primera vez pide la configuración (email de CloudLicense, idioma y, si quieres,
-  recordar la contraseña y conectar automáticamente). Se puede cambiar luego con "⚙ Configuración".
+- No pide nada al abrir. Los datos de CloudLicense (email, idioma, recordar la contraseña y
+  conectar automáticamente) sólo hacen falta para el Tester de Bridges: botón "⚙ Configuración" dentro de esa pestaña.
 - Si cierras la pestaña, el programa sigue en segundo plano con un ícono junto al reloj de Windows: clic en el ícono para volver a abrirlo. Para salir del todo: botón "Cerrar herramienta" o clic derecho en el ícono > "Cerrar del todo".
 
 Primera vez en Windows
