@@ -71,7 +71,7 @@ input:focus,select:focus{border-color:var(--accent)}
           </select>
         </div>
         <!-- Versión 101+: suma Print, TaxRefund (no TaxRefound), sin Promo y sin PROV si es FISERV -->
-        <label class="check"><input type="checkbox" id="v101"> Versión 101+</label>
+        <label class="check" id="v101Field"><input type="checkbox" id="v101"> Versión 101+</label>
       </div>
 
       <div class="row">
@@ -261,7 +261,8 @@ input:focus,select:focus{border-color:var(--accent)}
 
     // Formato exacto:
     // PosID=57002166;Branch=1;UserID=1;SystemID=279658f7-143d-4c87-b354-810df640d850;TaxRefound=1;ClientApp=1;Production=true;PROV=RESONET;Promo=false
-    const v101 = v101El.checked, print = printEl.value;
+    const v101 = prov === 'FISERV' && v101El.checked, print = printEl.value;   // Versión 101+ sólo existe para FISERV
+    document.getElementById('v101Field').hidden = prov !== 'FISERV';
     document.getElementById('printField').hidden = !v101;
     document.getElementById('promoField').hidden = v101;
     // Versión 101+: PosID=...;TaxRefund=4;ClientApp=1;Production=true;Print=2 (sin Promo; PROV solo con RESONET; Print ausente = no va)
@@ -279,7 +280,7 @@ input:focus,select:focus{border-color:var(--accent)}
       clientApp,
       production,
       promo,
-      v101,
+      v101: v101El.checked,
       print
     });
   }
