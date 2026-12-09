@@ -512,8 +512,11 @@ func main() {
 	if !restarted {
 		openBrowser(addr)
 	}
+	startTray(addr)
+	defer stopTray() // si no, el ícono queda en la bandeja hasta pasarle el mouse
 
-	// Se cierra al pulsar "Cerrar herramienta" o si nadie tiene la página abierta durante 3 minutos.
+	// Se cierra al pulsar "Cerrar herramienta" (o "Cerrar del todo" en el ícono). Sin ícono (fuera de Windows),
+	// también si nadie tiene la página abierta durante 3 minutos.
 	idle := 3 * time.Minute
 	t := time.NewTicker(15 * time.Second)
 	start := time.Now()
@@ -540,8 +543,24 @@ func main() {
 			lp, saw := lastPing, sawPing
 			mu.Unlock()
 			if (saw && time.Since(lp) > idle) || (!saw && time.Since(start) > 5*time.Minute) {
-				log.Printf("Sin páginas abiertas: cerrando.")
-				return
+				if !hayBandeja {
+					log.Printf("Sin páginas abiertas: cerrando.")
+					return
+				}
+				// En segundo plano nadie ve el aviso de versión nueva: se instala sola y se reabre sin abrir el navegador.
+				if newRelease() {
+					if err := applyRelease(); err != nil {
+						log.Printf("No se pudo actualizar en segundo plano: %v", err)
+						mu.Lock()
+						nueva.tag = "" // se reintenta en la próxima revisión (6 h), no cada 15 s
+						mu.Unlock()
+					} else {
+						select {
+						case restart <- struct{}{}:
+						default:
+						}
+					}
+				}
 			}
 		}
 	}

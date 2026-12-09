@@ -88,7 +88,7 @@ Compilación cruzada desde Linux: `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go bu
 | `GET/PUT /__helper/secret` | contraseña cifrada con DPAPI (requiere token) |
 | `POST /__helper/quit` | cierra el programa |
 
-Otros comportamientos del exe: puerto 8765 (prueba hasta 8774). Si ya hay una instancia, abre el navegador en ella y termina. Se cierra solo si nadie hace ping durante 3 minutos (la página hace ping cada 20 s). Variables para pruebas: `HIO_EXTRA_HOSTS=127.0.0.1:9900` (permite el mock por http), `HIO_NO_BROWSER=1`, `HIO_DATA_DIR`.
+Otros comportamientos del exe: puerto 8765 (prueba hasta 8774). Si ya hay una instancia, abre el navegador en ella y termina. En Windows queda en segundo plano con un ícono en la bandeja (fyne.io/systray, `tray_windows.go`): clic abre la página, clic derecho «Cerrar del todo»; si no hay página abierta y hay versión nueva, se actualiza sola. Fuera de Windows (pruebas) se cierra si nadie hace ping durante 3 minutos (la página hace ping cada 20 s). Variables para pruebas: `HIO_EXTRA_HOSTS=127.0.0.1:9900` (permite el mock por http), `HIO_NO_BROWSER=1`, `HIO_DATA_DIR`.
 
 ---
 

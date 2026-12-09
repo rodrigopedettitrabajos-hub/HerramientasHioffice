@@ -5,7 +5,7 @@ Cómo se usa
 - Doble clic en Herramientas_HiOffice.exe. Se abre la herramienta en el navegador.
 - La primera vez pide la configuración (email de CloudLicense, idioma y, si quieres,
   recordar la contraseña y conectar automáticamente). Se puede cambiar luego con "⚙ Configuración".
-- Para salir: botón "Cerrar herramienta" (o cierra la pestaña: el programa se cierra solo a los 3 minutos).
+- Si cierras la pestaña, el programa sigue en segundo plano con un ícono junto al reloj de Windows: clic en el ícono para volver a abrirlo. Para salir del todo: botón "Cerrar herramienta" o clic derecho en el ícono > "Cerrar del todo".
 
 Primera vez en Windows
 Como el programa no está firmado, Windows puede mostrar "Windows protegió su PC".
