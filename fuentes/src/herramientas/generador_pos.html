@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+<title>Generador POS</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --border: #334155;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --success: #22c55e;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  max-width: 380px;
+  background-color: var(--bg);
+  color: var(--text);
+  margin: 0 auto;
+  padding: 14px;
+}
+
+.popup-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header h1 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.header p {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.label-with-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.badge {
+  font-size: 0.65rem;
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--primary);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: normal;
+}
+
+.btn-text {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  font-size: 0.7rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.btn-text:hover {
+  text-decoration: underline;
+}
+
+input, select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.15s;
+  width: 100%;
+  min-width: 0;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
+input:focus, select:focus {
+  border-color: var(--primary);
+}
+
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.text-xs {
+  font-size: 0.72rem;
+}
+
+.tax-details {
+  background: #020617;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+}
+
+.tax-details summary {
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 600;
+  outline: none;
+}
+
+.tax-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-size: 0.7rem;
+}
+
+.tax-table th {
+  text-align: left;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  padding: 3px 4px;
+  font-weight: 600;
+}
+
+.tax-table td {
+  padding: 3px 4px;
+  color: var(--text);
+  border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+}
+
+.tax-table tr:last-child td {
+  border-bottom: none;
+}
+
+.tax-table tr.selected-row {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.result-box {
+  background: #020617;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 2px;
+}
+
+.result-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.result-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--primary);
+  word-break: break-all;
+  user-select: all;
+  line-height: 1.4;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #0f172a;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-primary.copied {
+  background: var(--success);
+  color: #ffffff;
+}
+</style>
+</head>
+<body>
+  <div class="popup-container">
+    <header class="header">
+      <div class="header-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>Configuración POS</h1>
+        <p>Generador de cadena de conexión</p>
+      </div>
+    </header>
+
+    <form id="posForm" autocomplete="off">
+      <!-- Fila 1: Prov & PosID -->
+      <div class="row">
+        <div class="field">
+          <label for="prov">Proveedor (PROV)</label>
+          <select id="prov">
+            <option value="RESONET" selected>RESONET</option>
+            <option value="FISERV">FISERV</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="posId">PosID</label>
+          <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
+        </div>
+      </div>
+
+      <!-- Fila 2: SystemID -->
+      <div class="field">
+        <label for="systemId">SystemID</label>
+        <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
+      </div>
+
+      <!-- Fila 3: TaxRefound & ClientApp -->
+      <div class="row">
+        <div class="field">
+          <div class="label-with-action">
+            <label for="taxRefound">TaxRefound</label>
+            <span id="taxHint" class="badge">0 - 7</span>
+          </div>
+          <select id="taxRefound"></select>
+        </div>
+
+        <div class="field">
+          <label for="clientApp">ClientApp</label>
+          <input type="text" id="clientApp" placeholder="1" value="1">
+        </div>
+      </div>
+
+      <!-- Fila 4: Production & Promo -->
+      <div class="row">
+        <div class="field">
+          <label for="production">Production</label>
+          <select id="production">
+            <option value="true" selected>true</option>
+            <option value="false">false</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="promo">Promo</label>
+          <select id="promo">
+            <option value="false" selected>false</option>
+            <option value="true">true</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tabla de referencia desplegable (cerrada por defecto) -->
+      <details class="tax-details">
+        <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
+        <table class="tax-table">
+          <thead>
+            <tr>
+              <th id="thCode" style="width: 50px;">Valor</th>
+              <th>Descripción</th>
+              <th style="width: 55px;">Ley</th>
+            </tr>
+          </thead>
+          <tbody id="taxTableBody"></tbody>
+        </table>
+      </details>
+
+      <!-- Output Section -->
+      <div class="result-box">
+        <span class="result-label">Cadena generada:</span>
+        <div id="output" class="result-text" title="Clic para seleccionar"></div>
+      </div>
+
+      <button type="button" id="btnCopy" class="btn-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span id="btnCopyText">Copiar al portapapeles</span>
+      </button>
+    </form>
+  </div>
+
+  <script>
+// popup.js - Lógica del generador de configuración POS
+
+(() => {
+  const provEl = document.getElementById('prov');
+  const posIdEl = document.getElementById('posId');
+  const systemIdEl = document.getElementById('systemId');
+  const taxRefoundEl = document.getElementById('taxRefound');
+  const taxHintEl = document.getElementById('taxHint');
+  const clientAppEl = document.getElementById('clientApp');
+  const productionEl = document.getElementById('production');
+  const promoEl = document.getElementById('promo');
+  const outputEl = document.getElementById('output');
+  const btnCopy = document.getElementById('btnCopy');
+  const btnCopyText = document.getElementById('btnCopyText');
+  const taxDetailsSummary = document.getElementById('taxDetailsSummary');
+  const thCode = document.getElementById('thCode');
+  const taxTableBody = document.getElementById('taxTableBody');
+
+  const TAX_DATA = {
+    FISERV: [
+      { code: 0, desc: "No hubo devolución de impuesto", ley: "0" },
+      { code: 1, desc: "Devolución IVA", ley: "19.210" },
+      { code: 2, desc: "Devolución IMESI", ley: "18.083" },
+      { code: 3, desc: "Devolución AFAM", ley: "18.910" },
+      { code: 4, desc: "Devolución IVA", ley: "17.934" },
+      { code: 5, desc: "Reintegro IRPF", ley: "18.999" }
+    ],
+    RESONET: [
+      { code: 0, desc: "No hubo devolución de impuesto", ley: "-" },
+      { code: 1, desc: "Devolución IVA", ley: "19.210" },
+      { code: 2, desc: "Devolución IMESI", ley: "18.083" },
+      { code: 3, desc: "Devolución AFAM", ley: "18.910" },
+      { code: 4, desc: "Devolución IVA", ley: "17.934" },
+      { code: 5, desc: "Reintegro IRPF", ley: "18.999" },
+      { code: 7, desc: "Frontera", ley: "20.419" }
+    ]
+  };
+
+  function updateTaxOptions(prov, desiredVal) {
+    const items = TAX_DATA[prov] || TAX_DATA.RESONET;
+    if (prov === 'FISERV') {
+      taxHintEl.textContent = '0 - 5';
+      if (taxDetailsSummary) taxDetailsSummary.textContent = 'Tabla de Leyes (FISERV)';
+      if (thCode) thCode.textContent = 'Código';
+    } else {
+      taxHintEl.textContent = '0 - 7';
+      if (taxDetailsSummary) taxDetailsSummary.textContent = 'Tabla de Leyes (RESONET)';
+      if (thCode) thCode.textContent = 'Valor';
+    }
+
+    taxRefoundEl.innerHTML = '';
+    if (taxTableBody) taxTableBody.innerHTML = '';
+
+    const selectedCode = items.some(i => i.code === desiredVal) ? desiredVal : 1;
+
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.code;
+      const leyTxt = (item.ley && item.ley !== '-') ? ` (Ley ${item.ley})` : '';
+      opt.textContent = `${item.code} - ${item.desc}${leyTxt}`;
+      if (item.code === selectedCode) {
+        opt.selected = true;
+      }
+      taxRefoundEl.appendChild(opt);
+
+      if (taxTableBody) {
+        const tr = document.createElement('tr');
+        if (item.code === selectedCode) tr.className = 'selected-row';
+        tr.id = `tax-ext-row-${item.code}`;
+        tr.innerHTML = `<td><strong>${item.code}</strong></td><td>${item.desc}</td><td>${item.ley}</td>`;
+        tr.style.cursor = 'pointer';
+        tr.onclick = () => {
+          taxRefoundEl.value = item.code;
+          syncTaxRow();
+          updateString();
+        };
+        taxTableBody.appendChild(tr);
+      }
+    });
+
+    taxRefoundEl.value = selectedCode;
+  }
+
+  function syncTaxRow() {
+    if (!taxTableBody) return;
+    const val = parseInt(taxRefoundEl.value, 10);
+    const rows = taxTableBody.querySelectorAll('tr');
+    rows.forEach(r => r.classList.remove('selected-row'));
+    const active = document.getElementById(`tax-ext-row-${val}`);
+    if (active) active.classList.add('selected-row');
+  }
+
+  function updateString() {
+    const prov = provEl.value;
+    const posId = posIdEl.value.trim() || '0';
+    const systemId = systemIdEl.value.trim() || '00000000-0000-0000-0000-000000000000';
+    const taxRefound = taxRefoundEl.value;
+    const clientApp = clientAppEl.value.trim() || '1';
+    const production = productionEl.value;
+    const promo = promoEl.value;
+
+    // Formato exacto:
+    // PosID=57002166;Branch=1;UserID=1;SystemID=279658f7-143d-4c87-b354-810df640d850;TaxRefound=1;ClientApp=1;Production=true;PROV=RESONET;Promo=false
+    const result = `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo}`;
+    outputEl.textContent = result;
+
+    // Guardar estado
+    saveState({
+      prov,
+      posId,
+      systemId,
+      taxRefound: parseInt(taxRefound, 10),
+      clientApp,
+      production,
+      promo
+    });
+  }
+
+  function saveState(data) {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ posConfig: data });
+    } else {
+      localStorage.setItem('posConfig', JSON.stringify(data));
+    }
+  }
+
+  function loadState() {
+    const applyData = (data) => {
+      if (!data) {
+        updateTaxOptions(provEl.value, 1);
+        updateString();
+        return;
+      }
+      if (data.prov) provEl.value = data.prov;
+      if (data.posId) posIdEl.value = data.posId;
+      if (data.systemId) systemIdEl.value = data.systemId;
+      if (data.clientApp) clientAppEl.value = data.clientApp;
+      if (data.production) productionEl.value = data.production;
+      if (data.promo) promoEl.value = data.promo;
+
+      updateTaxOptions(provEl.value, data.taxRefound);
+      updateString();
+    };
+
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(['posConfig'], (res) => {
+        applyData(res.posConfig);
+      });
+    } else {
+      try {
+        const stored = localStorage.getItem('posConfig');
+        applyData(stored ? JSON.parse(stored) : null);
+      } catch (e) {
+        applyData(null);
+      }
+    }
+  }
+
+  // Event Listeners
+  provEl.addEventListener('change', () => {
+    updateTaxOptions(provEl.value, parseInt(taxRefoundEl.value, 10));
+    updateString();
+  });
+
+  posIdEl.addEventListener('input', updateString);
+  systemIdEl.addEventListener('input', updateString);
+  taxRefoundEl.addEventListener('change', () => {
+    syncTaxRow();
+    updateString();
+  });
+  clientAppEl.addEventListener('input', updateString);
+  productionEl.addEventListener('change', updateString);
+  promoEl.addEventListener('change', updateString);
+
+  btnCopy.addEventListener('click', () => {
+    const text = outputEl.textContent;
+    if (!text) return;
+
+    navigator.clipboard.writeText(text).then(() => {
+      btnCopy.classList.add('copied');
+      btnCopyText.textContent = '¡Copiado con éxito!';
+      setTimeout(() => {
+        btnCopy.classList.remove('copied');
+        btnCopyText.textContent = 'Copiar al portapapeles';
+      }, 1800);
+    }).catch(() => {
+      // Fallback
+      const range = document.createRange();
+      range.selectNodeContents(outputEl);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand('copy');
+      btnCopyText.textContent = '¡Copiado!';
+      setTimeout(() => { btnCopyText.textContent = 'Copiar al portapapeles'; }, 1800);
+    });
+  });
+
+  // Inicializar
+  loadState();
+})();
+</script>
+</body>
+</html>

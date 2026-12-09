@@ -30,7 +30,7 @@ fuentes/
   src/
     page.template.html        TODA la interfaz (HTML + CSS + JS, sin dependencias externas)
     plantilla_exportacion.json, plantilla_informe.json, diccionario_nombres.json
-    herramientas/             lector_cfe.html, unificador_liquidacion.html (se muestran en iframe)
+    herramientas/             lector_cfe.html, unificador_liquidacion.html, generador_pos.html (se muestran en iframe)
     LEEME_usuario.txt
     goapp/                    main.go (servidor local + Bridge proxy), db.go (SQLite), secret_*.go, main_test.go
 ```
@@ -44,7 +44,7 @@ cd fuentes && node build.js .
 cd src/goapp && CGO_ENABLED=0 "/c/Program Files/Go/bin/go.exe" build -trimpath -ldflags "-s -w -H windowsgui" -o ../../dist/Herramientas_HiOffice.exe .
 ```
 
-`build.js` mete en el HTML: `__TPL_EXPORT__`, `__TPL_DASH__`, `__DICT__`, `__TOOL_CFE__`, `__TOOL_LIQ__`. Escribe el resultado en `dist/` y en `src/goapp/` (lo embebe `//go:embed`). Ese HTML no está en el repo: en un clon nuevo hay que correr `node build.js .` antes de `go build`.
+`build.js` mete en el HTML: `__TPL_EXPORT__`, `__TPL_DASH__`, `__DICT__`, `__TOOL_CFE__`, `__TOOL_LIQ__`, `__TOOL_POS__`. Escribe el resultado en `dist/` y en `src/goapp/` (lo embebe `//go:embed`). Ese HTML no está en el repo: en un clon nuevo hay que correr `node build.js .` antes de `go build`.
 Antes de compilar, comprobar la sintaxis de los `<script>` sin `type` con `new Function(...)` en Node.
 
 ## Probar
