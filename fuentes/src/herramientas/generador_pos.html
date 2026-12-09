@@ -15,12 +15,13 @@ body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--
 .header-icon{width:34px;height:34px;border-radius:8px;background:var(--chip);color:var(--accent);display:flex;align-items:center;justify-content:center}
 .header h1{font-size:18px;margin:0}
 .header p{font-size:13px;color:var(--muted);margin:0}
-form{display:flex;flex-direction:column;gap:12px}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+form{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .field{display:flex;flex-direction:column;gap:3px;min-width:0}
 label{font-size:13px;color:var(--muted)}
 .label-with-action{display:flex;justify-content:space-between;align-items:center}
 .badge{font-size:12px;background:var(--chip);color:var(--accent);padding:0 8px;border-radius:999px;font-weight:600}
+.row.dos{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
 .check input{width:auto;margin:0}
 [hidden]{display:none!important}
@@ -72,9 +73,6 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
         <!-- Versión 101+: suma Print, TaxRefund (no TaxRefound), sin Promo y sin PROV si es FISERV -->
         <label class="check" id="v101Field"><input type="checkbox" id="v101"> Versión 101+</label>
-      </div>
-
-      <div class="row">
         <div class="field">
           <label for="posId">PosID</label>
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
@@ -85,6 +83,7 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
       </div>
 
+      <div class="row dos">
       <div class="field">
         <label for="systemId">SystemID</label>
         <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
@@ -96,6 +95,7 @@ input:focus,select:focus{border-color:var(--accent)}
           <span id="taxHint" class="badge">0 - 7</span>
         </div>
         <select id="taxRefound"></select>
+      </div>
       </div>
 
       <div class="row">
@@ -125,7 +125,7 @@ input:focus,select:focus{border-color:var(--accent)}
       </div>
 
       <!-- Tabla de referencia desplegable (cerrada por defecto) -->
-      <details class="tax-details">
+      <details class="tax-details" open>
         <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
         <table class="tax-table">
           <thead>
