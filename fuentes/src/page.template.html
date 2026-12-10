@@ -84,9 +84,10 @@ li.chk .ar{flex:none;min-width:92px;color:var(--muted);font-size:12px}
 pre.code{max-height:340px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-word}
 .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:14px;margin-top:8px}
 .row label{color:var(--text);font-size:14px;display:flex;gap:6px;align-items:center}
-input[type=password],input[type=date],input[type=month],select,textarea{width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);font:inherit}
+input[type=password],input[type=date],input[type=month],input[type=datetime-local],select,textarea{width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);font:inherit}
 textarea{min-height:140px;font:12px ui-monospace,Menlo,Consolas,monospace}
 button:disabled{opacity:.45;cursor:not-allowed}
+input:disabled{opacity:.6}
 table.log{width:100%;border-collapse:collapse;font-size:12px}
 table.log td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.log td.u{white-space:normal;word-break:break-all}
@@ -167,12 +168,13 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Tester de Bridges</button></div></div>
 <div class="dd"><button class="ddh">Cliente Gout ▾</button><div class="ddm"><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
 <div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button></div></div></nav>
-<div class="tab hidden" id="tab-ped">
+<div class="tab hidden cols" id="tab-ped">
 <section>
+<h2>Enviar pedido de prueba</h2>
 <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Manda un pedido de prueba de PedidosYa a NIKA. Usa la plantilla y sólo le cambia el ID del pedido y las fechas. Al enviar bien, el ID sube solo.</p>
-<div class="grid">
-<label>ID del pedido<input type="number" id="pedId" min="1" step="1"></label>
-<label>Fecha del pedido<input type="datetime-local" id="pedFecha" step="1" disabled></label>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<label style="width:200px">ID del pedido<input type="number" id="pedId" min="1" step="1"></label>
+<label style="width:230px">Fecha del pedido<input type="datetime-local" id="pedFecha" step="1" disabled></label>
 </div>
 <label class="check"><input type="checkbox" id="pedAhora" checked><span>Usar la hora actual al enviar</span></label>
 <div class="btns"><button id="pedGo">Enviar pedido</button><button class="sec" id="pedVer">Ver JSON</button><button class="sec" id="pedTplBtn">Cargar otra plantilla (.json)</button><input type="file" id="pedTpl" accept=".json" hidden></div>
@@ -1175,7 +1177,7 @@ $('pedTpl').onchange = async () => {
 };
 $('pedGo').onclick = async () => {
   const id = pedLeerId(); if (!id) return;
-  const fecha = pedFecha(), json = pedGenerar(PED.tpl, id, fecha), fTxt = fecha.toLocaleString('es-UY');
+  const fecha = pedFecha(), json = pedGenerar(PED.tpl, id, fecha), fTxt = pedLocal(fecha).replace('T', ' ');
   $('pedGo').disabled = true; $('pedGo').textContent = 'Enviando…';
   let ok = false, res;
   try {
