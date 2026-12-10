@@ -20,6 +20,8 @@ func TestHostAllowed(t *testing.T) {
 		"https://evilicg.eu/x":                         false,
 		"ftp://erp12.icg.eu/x":                         false,
 		"no es una url":                                false,
+		"https://webhook.site/GCRPedidosYa/order/NIKA": true, // Generar pedidos
+		"https://evilwebhook.site/x":                   false,
 	}
 	for u, quiero := range casos {
 		if got := hostAllowed(u); got != quiero {

@@ -1,0 +1,158 @@
+{
+    "token": "UFlfVVktNDIzNTAw--oma_1f88be9a-c46f-5d93-9681-fe702acda9f9--us",
+    "code": "9998887772103",
+    "shortCode": "001-001",
+    "preOrder": false,
+    "expiryDate": "2026-10-26T23:55:20.786Z",
+    "createdAt": "2026-10-26T23:39:22.151Z",
+    "localInfo": {
+        "platform": "PEDIDOS_YA",
+        "platformKey": "PY",
+        "countryCode": "UY",
+        "currencySymbol": "$",
+        "currencySymbolPosition": "",
+        "currencySymbolSpaces": "",
+        "decimalSeparator": ".",
+        "decimalDigits": "",
+        "thousandsSeparator": "",
+        "website": "",
+        "email": "",
+        "phone": ""
+    },
+    "platformRestaurant": {
+        "id": "221479"
+    },
+    "customer": {
+        "id": "00000000",
+        "code": "00000000",
+        "mobilePhone": "+59800000000",
+        "firstName": "Cliente",
+        "lastName": "Prueba",
+        "email": "",
+        "mobilePhoneCountryCode": "",
+        "flags": []
+    },
+    "payment": {
+        "type": "Visa",
+        "remoteCode": "Visa",
+        "status": "paid",
+        "requiredMoneyChange": "",
+        "vatName": "",
+        "vatId": ""
+    },
+    "expeditionType": "delivery",
+    "products": [
+        {
+            "id": "122778812",
+            "remoteCode": "1700316-560",
+            "name": "Wok de verduras salteadas y lomo",
+            "description": "",
+            "comment": "SIN SAL EL WOK POR FAVOR",
+            "categoryName": null,
+            "variation": {
+                "name": "Wok de verduras salteadas y lomo"
+            },
+            "unitPrice": "560",
+            "paidPrice": "560",
+            "discountAmount": "",
+            "quantity": "1",
+            "halfHalf": false,
+            "vatPercentage": "",
+            "selectedChoices": [],
+            "selectedToppings": [
+                {
+                    "id": "18815359",
+                    "remoteCode": null,
+                    "name": "Base",
+                    "quantity": 1,
+                    "children": [
+                        {
+                            "id": "111221508",
+                            "remoteCode": "100054-54",
+                            "name": "Arroz integral",
+                            "quantity": 1,
+                            "children": [],
+                            "price": "0",
+                            "type": "EXTRA",
+                            "discounts": []
+                        }
+                    ],
+                    "price": "0",
+                    "type": "PRODUCT",
+                    "discounts": []
+                },
+                {
+                    "id": "18815360",
+                    "remoteCode": null,
+                    "name": "Salsa",
+                    "quantity": 1,
+                    "children": [
+                        {
+                            "id": "133532346",
+                            "remoteCode": "1700237-448",
+                            "name": "Sin salsa",
+                            "quantity": 1,
+                            "children": [],
+                            "price": "0",
+                            "type": "EXTRA",
+                            "discounts": []
+                        }
+                    ],
+                    "price": "0",
+                    "type": "PRODUCT",
+                    "discounts": []
+                }
+            ],
+            "discounts": []
+        }
+    ],
+    "corporateTaxId": "",
+    "comments": {
+        "customerComment": "Medio de pago: VISA",
+        "vendorComment": ""
+    },
+    "vouchers": [],
+    "discounts": [],
+    "price": {
+        "minimumDeliveryValue": "",
+        "comission": "",
+        "deliveryFee": "0",
+        "deliveryFees": [],
+        "containerCharge": "",
+        "deliveryFeeDiscount": "",
+        "serviceFeePercent": "",
+        "serviceFeeTotal": "",
+        "serviceTax": 0,
+        "serviceTaxValue": 0,
+        "subTotal": "560",
+        "totalNet": "560",
+        "vatVisible": true,
+        "vatPercent": "0",
+        "vatTotal": "0",
+        "grandTotal": "560",
+        "discountAmountTotal": "0",
+        "differenceToMinimumDeliveryValue": "",
+        "payRestaurant": "0",
+        "collectFromCustomer": "",
+        "riderTip": "0"
+    },
+    "webOrder": false,
+    "mobileOrder": true,
+    "corporateOrder": false,
+    "integrationInfo": {},
+    "test": false,
+    "extraParameters": {
+        "payment_method": "Pago Online",
+        "payment_flag": "VISA",
+        "payment_type": "CREDIT"
+    },
+    "delivery": {
+        "expressDelivery": false,
+        "expectedDeliveryTime": "2026-10-26T00:09:21.000Z",
+        "riderPickupTime": "2026-10-26T00:02:20.076Z",
+        "address": null
+    },
+    "callbackUrls": {
+        "orderPreparedUrl": "https://integration-middleware.us.restaurant-partners.com/v2/orders/UFlfVVktNDIzNTAw-_-oma_1f88be9a-c46f-5d93-9681-fe702acda9f9-_-us/preparation-completed?callbackUrlUsed=true"
+    }
+}

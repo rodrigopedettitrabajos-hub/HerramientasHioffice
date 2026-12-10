@@ -160,12 +160,31 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 <button class="hcard" data-go="rcu"><span class="ic">#</span><span><b>Revisión cantidad clientes HIOPOS Uruguay</b><span class="d">Limpiar el Excel de terminales del cloud (sin demos ni pruebas) y ordenarlo por última conexión.</span></span></button>
 <button class="hcard" data-go="pos"><span class="ic">🖥</span><span><b>Generador POS</b><span class="d">Armar la cadena de conexión del POS (RESONET / FISERV) y copiarla.</span></span></button>
+<button class="hcard" data-go="ped"><span class="ic">🛵</span><span><b>Generar pedidos</b><span class="d">Mandar pedidos de prueba de PedidosYa a NIKA, con el ID y la fecha que quieras.</span></span></button>
 </div>
 </div>
 <nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
 <div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Tester de Bridges</button></div></div>
 <div class="dd"><button class="ddh">Cliente Gout ▾</button><div class="ddm"><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
-<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button><button data-tab="pos">Generador POS</button></div></div></nav>
+<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button></div></div></nav>
+<div class="tab hidden" id="tab-ped">
+<section>
+<p style="font-size:13px;color:var(--muted);margin:0 0 10px">Manda un pedido de prueba de PedidosYa a NIKA. Usa la plantilla y sólo le cambia el ID del pedido y las fechas. Al enviar bien, el ID sube solo.</p>
+<div class="grid">
+<label>ID del pedido<input type="number" id="pedId" min="1" step="1"></label>
+<label>Fecha del pedido<input type="datetime-local" id="pedFecha" step="1" disabled></label>
+</div>
+<label class="check"><input type="checkbox" id="pedAhora" checked><span>Usar la hora actual al enviar</span></label>
+<div class="btns"><button id="pedGo">Enviar pedido</button><button class="sec" id="pedVer">Ver JSON</button><button class="sec" id="pedTplBtn">Cargar otra plantilla (.json)</button><input type="file" id="pedTpl" accept=".json" hidden></div>
+<p id="pedTplInfo" style="font-size:12px;color:var(--muted);margin:10px 0 0"></p>
+<div id="pedMsg"></div>
+<div id="pedJsonBox" class="hidden" style="margin-top:12px"><pre class="code" id="pedJson"></pre><div class="btns"><button class="sec" id="pedCopiar">Copiar</button><button class="sec" onclick="this.closest('#pedJsonBox').classList.add('hidden')">Cerrar</button></div></div>
+</section>
+<section>
+<h2>Historial de envíos</h2>
+<div id="pedHist"></div>
+</section>
+</div>
 <div class="tab hidden" id="tab-cfe"><iframe class="toolframe" id="frame-cfe" title="Lector de CFE"></iframe></div>
 <div class="tab hidden" id="tab-con">
 <section>
@@ -414,6 +433,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 </main>
 
 <script id="tplExport" type="application/json">__TPL_EXPORT__</script>
+<script id="tplPedido" type="application/json">__TPL_PEDIDO__</script>
 <script id="tplDash" type="application/json">__TPL_DASH__</script>
 <script id="dict" type="application/json">__DICT__</script>
 <script id="tool-cfe" type="application/json">__TOOL_CFE__</script>
@@ -1099,6 +1119,81 @@ aplicarTema();
 document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.onclick = () => { showTab(b.dataset.tab); b.blur(); });   // blur cierra el desplegable
 document.querySelectorAll('.hcard').forEach(b => b.onclick = () => showTab(b.dataset.go));
 showTab('home');   // el programa siempre arranca en la pantalla de inicio
+
+// ================= Generar pedidos (pedidos de prueba de PedidosYa para NIKA) =================
+const PED_URL = 'https://webhook.site/GCRPedidosYa/order/NIKA';
+const PED = { tpl: JSON.parse($('tplPedido').textContent), propia: false };
+// Sólo cambia el "code" del pedido y las fechas; las demás fechas mantienen su diferencia con createdAt
+function pedGenerar(raw, id, fecha){
+  const campo = (s, n) => (s.match(new RegExp('"' + n + '"\\s*:\\s*"([^"]*)"')) || [])[1];
+  const poner = (s, n, v) => s.replace(new RegExp('("' + n + '"\\s*:\\s*")[^"]*(")'), (m, a, b) => a + v + b);
+  const base = Date.parse(campo(raw, 'createdAt'));
+  let s = poner(raw, 'code', id);   // el primer "code" es el del pedido (el segundo, el del cliente)
+  for (const n of ['createdAt', 'expiryDate', 'expectedDeliveryTime', 'riderPickupTime']) {
+    const v = campo(raw, n); if (v == null) continue;
+    let off = Date.parse(v) - base; while (off < 0) off += 864e5;   // si quedó antes de createdAt, era el día siguiente
+    s = poner(s, n, new Date(fecha.getTime() + off).toISOString());
+  }
+  return s;
+}
+const pedLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
+function pedFecha(){ if ($('pedAhora').checked) $('pedFecha').value = pedLocal(new Date()); return new Date($('pedFecha').value); }
+function pedLeerId(){
+  const id = $('pedId').value.trim();
+  if (/^\d+$/.test(id) && +id > 0) return id;
+  $('pedMsg').innerHTML = '<div class="msg err">El ID del pedido debe ser un número.</div>'; $('pedId').focus(); return null;
+}
+function pedTplInfo(){ $('pedTplInfo').innerHTML = 'Plantilla: ' + (PED.propia ? 'la que cargaste · <a href="#" id="pedTplReset">volver a la incluida</a>' : 'la incluida') + ' · Destino: <code>' + esc(PED_URL) + '</code>'; if (PED.propia) $('pedTplReset').onclick = e => { e.preventDefault(); pedSetTpl(''); }; }
+function pedHist(items){
+  $('pedHist').innerHTML = items.length ? '<div class="cfg-wrap"><table class="cfg"><tr><th>Hora</th><th>ID del pedido</th><th>Fecha del pedido</th><th>Resultado</th></tr>' + items.map(i => '<tr><td>' + esc(i.creado) + '</td><td>' + esc(String(i.id)) + '</td><td>' + esc(i.fecha) + '</td><td style="color:var(--' + (i.ok ? 'ok' : 'err') + ')">' + esc(i.resultado) + '</td></tr>').join('') + '</table></div>'
+    : '<p style="font-size:13px;color:var(--muted);margin:0">Todavía no se envió ningún pedido.</p>';
+}
+async function pedCargar(){
+  if (!HELPER.exe) { $('pedMsg').innerHTML = '<div class="msg warn">Esta herramienta necesita abrirse con Herramientas_HiOffice.exe.</div>'; return; }
+  try {
+    const j = await dbCall('pedidos');
+    if (j.plantilla) { PED.tpl = j.plantilla; PED.propia = true; } else { PED.tpl = JSON.parse($('tplPedido').textContent); PED.propia = false; }
+    const m = PED.tpl.match(/"code"\s*:\s*"(\d+)"/);
+    if (!$('pedId').value) $('pedId').value = j.ultimoId ? String(BigInt(j.ultimoId) + 1n) : m ? String(BigInt(m[1]) + 1n) : '1';
+    pedHist(j.items || []); pedTplInfo();
+  } catch(e){ $('pedMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+async function pedSetTpl(text){
+  try { await dbCall('pedidoPlantilla', { plantilla: text }); $('pedMsg').innerHTML = '<div class="msg ok">' + (text ? 'Plantilla cargada.' : 'Se vuelve a usar la plantilla incluida.') + '</div>'; await pedCargar(); }
+  catch(e){ $('pedMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+$('pedAhora').onchange = () => { $('pedFecha').disabled = $('pedAhora').checked; pedFecha(); };
+$('pedVer').onclick = () => { const id = pedLeerId(); if (!id) return; $('pedJson').textContent = pedGenerar(PED.tpl, id, pedFecha()); $('pedJsonBox').classList.remove('hidden'); $('pedCopiar').textContent = 'Copiar'; };
+$('pedCopiar').onclick = () => navigator.clipboard.writeText($('pedJson').textContent).then(() => $('pedCopiar').textContent = '✓ Copiado');
+$('pedTplBtn').onclick = () => $('pedTpl').click();
+$('pedTpl').onchange = async () => {
+  const f = $('pedTpl').files[0]; $('pedTpl').value = ''; if (!f) return;
+  const text = await f.text();
+  try { JSON.parse(text); } catch(e){ $('pedMsg').innerHTML = '<div class="msg err">' + esc(f.name) + ' no es un JSON válido.</div>'; return; }
+  if (!/"code"\s*:\s*"\d+"/.test(text) || !/"createdAt"\s*:/.test(text)) { $('pedMsg').innerHTML = '<div class="msg err">' + esc(f.name) + ' no parece un pedido de PedidosYa (le falta "code" o "createdAt").</div>'; return; }
+  pedSetTpl(text);
+};
+$('pedGo').onclick = async () => {
+  const id = pedLeerId(); if (!id) return;
+  const fecha = pedFecha(), json = pedGenerar(PED.tpl, id, fecha), fTxt = fecha.toLocaleString('es-UY');
+  $('pedGo').disabled = true; $('pedGo').textContent = 'Enviando…';
+  let ok = false, res;
+  try {
+    const r = await fetch('/__helper/relay', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Helper-Token': HELPER.token }, body: JSON.stringify({ method: 'POST', url: PED_URL, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: json }) });
+    const j = await r.json();
+    if (j.error) res = '✗ ' + j.error;
+    else if (j.status >= 200 && j.status < 300) { ok = true; res = '✓ Enviado (HTTP ' + j.status + ')'; }
+    else res = '✗ HTTP ' + j.status + (j.body ? ' - ' + j.body.slice(0, 200) : '');
+  } catch(e){ res = '✗ ' + e.message; }
+  $('pedMsg').innerHTML = '<div class="msg ' + (ok ? 'ok' : 'err') + '">' + (ok ? 'Pedido ' + esc(id) + ' enviado correctamente.' : 'Error enviando el pedido ' + esc(id) + ': ' + esc(res.slice(2))) + '</div>';
+  try { await dbCall('pedidoEnvio', { id: Number(id), fecha: fTxt, resultado: res, ok }); } catch(e){}
+  if (ok) $('pedId').value = String(BigInt(id) + 1n);
+  $('pedGo').disabled = false; $('pedGo').textContent = 'Enviar pedido';
+  pedCargar();
+};
+$('pedId').onkeydown = e => { if (e.key === 'Enter') $('pedGo').click(); };
+$('tabsNav').querySelector('[data-tab="ped"]').addEventListener('click', () => { pedFecha(); pedCargar(); });
+document.querySelector('.hcard[data-go="ped"]').addEventListener('click', () => $('tabsNav').querySelector('[data-tab="ped"]').click());
 
 // ================= Validación (pestaña) =================
 function renderChecks(target, V, title){

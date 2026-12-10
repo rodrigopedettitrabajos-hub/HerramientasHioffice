@@ -65,3 +65,14 @@ test('revisión de clientes HIOPOS Uruguay: saca demos y pruebas, limpia el alia
   assert.deepStrictEqual(r.filas.map(f => [f[1], f[6]]), [['TÉ(1)', 'MOZO'], ['BAR(1)', 'CAJA 1'], ['CAFÉ(1)', 'MOZO']]);
   assert.deepStrictEqual(r.filas[0], ['DIST', 'TÉ(1)', 'COMERCIAL', '1', 'TÉ(2)', '2', 'MOZO', 'HOSTELERÍA', '1.0', 'CALLE 1']);
 });
+
+test('Generar pedidos: cambia el ID del pedido y corre las fechas manteniendo sus diferencias', () => {
+  const pedGenerar = new Function(pick('pedGenerar') + 'return pedGenerar;')();
+  const raw = fs.readFileSync(path.join(__dirname, '..', 'src', 'plantilla_pedido.json'), 'utf8');
+  const j = JSON.parse(pedGenerar(raw, '9998887772104', new Date('2026-12-10T17:00:00Z')));
+  assert.strictEqual(j.code, '9998887772104');
+  assert.strictEqual(j.customer.code, '00000000');   // el "code" del cliente no se toca
+  assert.strictEqual(j.createdAt, '2026-12-10T17:00:00.000Z');
+  assert.strictEqual(j.expiryDate, '2026-12-10T17:15:58.635Z');
+  assert.strictEqual(j.delivery.expectedDeliveryTime, '2026-12-10T17:29:58.849Z');   // en la plantilla quedó antes de createdAt: día siguiente
+});
