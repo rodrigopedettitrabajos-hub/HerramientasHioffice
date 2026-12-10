@@ -41,6 +41,15 @@ CREATE TABLE IF NOT EXISTS pruebas (
   UNIQUE (customer_id, tipo, nombre)
 );
 CREATE INDEX IF NOT EXISTS pruebas_cliente ON pruebas(customer_id, tipo);
+CREATE TABLE IF NOT EXISTS pedidos_envios (   -- Generar pedidos (PedidosYa de prueba)
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  pedido_id    INTEGER NOT NULL,
+  fecha_pedido TEXT NOT NULL,
+  resultado    TEXT NOT NULL,
+  ok           INTEGER NOT NULL,
+  creado       TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 `
 
 func openDB() error {
@@ -77,6 +86,9 @@ type dbReq struct {
 	Config     json.RawMessage `json:"config"`
 	Archivo    *dbFile         `json:"archivo"`
 	Resultado  string          `json:"resultado"`
+	Fecha      string          `json:"fecha"`
+	OK         bool            `json:"ok"`
+	Plantilla  string          `json:"plantilla"`
 }
 
 func handleDB(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +242,51 @@ func dbOp(q dbReq) (any, error) {
 
 	case "result":
 		if _, err := db.Exec(`UPDATE pruebas SET ultima_ejecucion=?, ultimo_resultado=? WHERE id=?`, now(), q.Resultado, q.ID); err != nil {
+			return nil, err
+		}
+		return map[string]bool{"ok": true}, nil
+
+	case "pedidos":
+		res := map[string]any{"ultimoId": 0, "plantilla": ""}
+		var ult sql.NullInt64
+		db.QueryRow(`SELECT pedido_id FROM pedidos_envios WHERE ok=1 ORDER BY id DESC LIMIT 1`).Scan(&ult)
+		res["ultimoId"] = ult.Int64
+		var pl string
+		db.QueryRow(`SELECT valor FROM ajustes WHERE clave='plantilla_pedido'`).Scan(&pl)
+		res["plantilla"] = pl
+		rows, err := db.Query(`SELECT pedido_id, fecha_pedido, resultado, ok, creado FROM pedidos_envios ORDER BY id DESC LIMIT 100`)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		out := []map[string]any{}
+		for rows.Next() {
+			var id int64
+			var f, r, c string
+			var ok bool
+			if err := rows.Scan(&id, &f, &r, &ok, &c); err != nil {
+				return nil, err
+			}
+			out = append(out, map[string]any{"id": id, "fecha": f, "resultado": r, "ok": ok, "creado": c})
+		}
+		res["items"] = out
+		return res, rows.Err()
+
+	case "pedidoEnvio":
+		if _, err := db.Exec(`INSERT INTO pedidos_envios(pedido_id, fecha_pedido, resultado, ok, creado) VALUES(?,?,?,?,?)`, q.ID, q.Fecha, q.Resultado, q.OK, now()); err != nil {
+			return nil, err
+		}
+		return map[string]bool{"ok": true}, nil
+
+	case "pedidoPlantilla": // vacía = volver a la plantilla incluida
+		if q.Plantilla != "" && !json.Valid([]byte(q.Plantilla)) {
+			return nil, userErr("La plantilla no es un JSON válido.")
+		}
+		_, err := db.Exec(`DELETE FROM ajustes WHERE clave='plantilla_pedido'`)
+		if err == nil && q.Plantilla != "" {
+			_, err = db.Exec(`INSERT INTO ajustes(clave, valor) VALUES('plantilla_pedido', ?)`, q.Plantilla)
+		}
+		if err != nil {
 			return nil, err
 		}
 		return map[string]bool{"ok": true}, nil

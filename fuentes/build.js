@@ -7,7 +7,8 @@ const d = JSON.stringify(JSON.parse(fs.readFileSync(path.join(src, 'diccionario_
 let html = fs.readFileSync(path.join(src, 'page.template.html'), 'utf8');
 html = html.split('__TPL_EXPORT__').join(r('plantilla_exportacion.json'))
   .split('__TPL_DASH__').join(r('plantilla_informe.json'))
-  .split('__DICT__').join(d);
+  .split('__DICT__').join(d)
+  .split('__TPL_PEDIDO__').join(JSON.stringify(fs.readFileSync(path.join(src, 'plantilla_pedido.json'), 'utf8')).split('<').join('\\u003c'));
 // Herramientas incluidas (cada una se muestra en su pestaña dentro de un iframe)
 const tool = f => JSON.stringify(fs.readFileSync(path.join(src, 'herramientas', f), 'utf8')).split('<').join('\\u003c');
 html = html.split('__TOOL_CFE__').join(tool('lector_cfe.html'))

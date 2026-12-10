@@ -122,7 +122,7 @@ func hostAllowed(raw string) bool {
 	if u.Scheme != "https" {
 		return false
 	}
-	return h == "cloudlicense.icg.eu" || strings.HasSuffix(h, ".icg.eu") || strings.HasSuffix(h, ".hiopos.com")
+	return h == "webhook.site" || h == "cloudlicense.icg.eu" || strings.HasSuffix(h, ".icg.eu") || strings.HasSuffix(h, ".hiopos.com")
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
