@@ -69,6 +69,8 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
 .tabs .ddm button.on{background:var(--chip)}
 .tabs .ddm button:hover{color:var(--text)}
 .dd:has(.on)>.ddh{color:var(--accent);border-bottom-color:var(--accent)}
+.ddm .sub,.home h3.sub{display:block;font:600 11px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:6px 14px 2px;margin:0}
+.home h3.sub{padding:0 0 8px}
 .msg.err{background:var(--err-bg);color:var(--err)}
 .msg:not(.ok):not(.warn):not(.err){background:var(--chip);color:var(--text)}
 ul.checks{list-style:none;padding:0;margin:10px 0 0;font-size:13.5px}
@@ -150,25 +152,38 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <button class="hcard" data-go="csv"><span class="ic">▤</span><span><b>Pasar a CSV</b><span class="d">Convertir una exportación de HiOffice en CSV, como ejemplo o para importar (por ejemplo, stock).</span></span></button>
 <button class="hcard" data-go="bridge"><span class="ic">⇅</span><span><b>Tester de Bridges</b><span class="d">Lanzar exportaciones e importaciones reales y guardar las pruebas por cliente.</span></span></button>
 </div>
-<h2 class="grp">Cliente Gout</h2>
+<h2 class="grp">Clientes</h2>
+<h3 class="sub">Gout</h3>
 <div class="homegrid">
 <button class="hcard" data-go="con"><span class="ic">☎</span><span><b>Consumos Conatel y Vivion</b><span class="d">Traer la exportación de consumos del día o del mes desde HiOffice y bajarla en Excel agrupada por empleado.</span></span></button>
 <button class="hcard" data-go="liq"><span class="ic">∑</span><span><b>Unificador de liquidación</b><span class="d">Sumar el “No retenido” de una liquidación nueva al archivo de HiOffice por número de empleado.</span></span></button>
 </div>
-<h2 class="grp">Otras herramientas</h2>
+<h2 class="grp">eFactura</h2>
 <div class="homegrid">
 <button class="hcard" data-go="cfe"><span class="ic">🧾</span><span><b>Lector de CFE</b><span class="d">Leer una carpeta de XML de comprobantes fiscales y exportarla a CSV o Excel.</span></span></button>
+</div>
+<h2 class="grp">Revisiones</h2>
+<div class="homegrid">
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 <button class="hcard" data-go="rcu"><span class="ic">#</span><span><b>Revisión cantidad clientes HIOPOS Uruguay</b><span class="d">Limpiar el Excel de terminales del cloud (sin demos ni pruebas) y ordenarlo por última conexión.</span></span></button>
+</div>
+<h2 class="grp">Generadores</h2>
+<div class="homegrid">
 <button class="hcard" data-go="pos"><span class="ic">🖥</span><span><b>Generador POS</b><span class="d">Armar la cadena de conexión del POS (RESONET / FISERV) y copiarla.</span></span></button>
-<button class="hcard" data-go="tef"><span class="ic">📜</span><span><b>Lector de logs POS</b><span class="d">Ver ordenado el log del cliente TEF del POS: importes, líneas, impuestos, medios de pago y el XML.</span></span></button>
 <button class="hcard" data-go="ped"><span class="ic">🛵</span><span><b>Generar pedidos</b><span class="d">Mandar pedidos de prueba de PedidosYa a NIKA, con el ID y la fecha que quieras.</span></span></button>
+</div>
+<h2 class="grp">Lectores</h2>
+<div class="homegrid">
+<button class="hcard" data-go="tef"><span class="ic">📜</span><span><b>Lector de logs POS</b><span class="d">Ver ordenado el log del cliente TEF del POS: importes, líneas, impuestos, medios de pago y el XML.</span></span></button>
 </div>
 </div>
 <nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
 <div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Tester de Bridges</button></div></div>
-<div class="dd"><button class="ddh">Cliente Gout ▾</button><div class="ddm"><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
-<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button><button data-tab="tef">Lector de logs POS</button></div></div></nav>
+<div class="dd"><button class="ddh">Clientes ▾</button><div class="ddm"><span class="sub">Gout</span><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
+<div class="dd"><button class="ddh">eFactura ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button></div></div>
+<div class="dd"><button class="ddh">Revisiones ▾</button><div class="ddm"><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button></div></div>
+<div class="dd"><button class="ddh">Generadores ▾</button><div class="ddm"><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button></div></div>
+<div class="dd"><button class="ddh">Lectores ▾</button><div class="ddm"><button data-tab="tef">Lector de logs POS</button></div></div></nav>
 <div class="tab hidden cols" id="tab-ped">
 <section>
 <h2>Enviar pedido de prueba</h2>
