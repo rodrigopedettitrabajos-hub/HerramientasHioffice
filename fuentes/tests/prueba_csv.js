@@ -76,3 +76,16 @@ test('Generar pedidos: cambia el ID del pedido y corre las fechas manteniendo su
   assert.strictEqual(j.expiryDate, '2026-12-10T17:15:58.635Z');
   assert.strictEqual(j.delivery.expectedDeliveryTime, '2026-12-10T17:29:58.849Z');   // en la plantilla quedó antes de createdAt: día siguiente
 });
+
+// Lector de logs POS: los dos formatos del log del cliente TEF (datos inventados)
+test('lee los logs del TEF (last_intent y transactions)', () => {
+  const t = fs.readFileSync(path.join(__dirname, '..', 'src', 'herramientas', 'lector_logs_pos.html'), 'utf8');
+  const i = t.indexOf('function parseLog('); let d = 0, j = t.indexOf('{', i); for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && !--d) break; }
+  const parseLog = new Function(t.slice(i, j + 1) + 'return parseLog;')();
+  const intent = parseLog('=== TEF CLIENT INTENT EXTRAS ===\r\nTimestamp: 2026-01-02T10:00:00.000\r\n\r\n--- Amount ---\r\n12345\r\n\r\n--- AuthorizationId ---\r\n\r\n\r\n--- DocumentData ---\r\n<?xml version="1.0"?><Document/>\r\n\r\n--- TenderType ---\r\nCREDIT\r\n');
+  assert.strictEqual(intent.length, 1);
+  assert.deepStrictEqual(intent[0].map(f => [f.key, f.val]), [['Timestamp', '2026-01-02T10:00:00.000'], ['Amount', '12345'], ['AuthorizationId', ''], ['DocumentData', '<?xml version="1.0"?><Document/>'], ['TenderType', 'CREDIT']]);
+  const tx = parseLog('========================================\nTIMESTAMP : 2026-01-02T10:00:00.000\nRESULTADO : APROBADO: promo OK\n--- PARAMETROS ---\nHASH      :\nPosID     : 1\n--- IMPORTE ---\nAmount    : 500\n--- DOCUMENT DATA ---\n<Document/>\n\n========================================\nTIMESTAMP : 2026-01-02T11:00:00.000\nRESULTADO : BLOQUEADO\n');
+  assert.strictEqual(tx.length, 2);
+  assert.deepStrictEqual(tx[0].map(f => [f.sec, f.key, f.val]), [['', 'TIMESTAMP', '2026-01-02T10:00:00.000'], ['', 'RESULTADO', 'APROBADO: promo OK'], ['PARAMETROS', 'HASH', ''], ['PARAMETROS', 'PosID', '1'], ['IMPORTE', 'Amount', '500'], ['DOCUMENT DATA', 'DOCUMENT DATA', '<Document/>']]);
+});
