@@ -137,6 +137,15 @@ table.cfg tr.off td{color:var(--muted)}
 button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:13px;padding:7px 12px}
 .cfg-wrap{overflow-x:auto}
 .toolframe { display:block; width:100%; height:calc(100vh - 170px); min-height:520px; border:1px solid var(--line, #e3e6eb); border-radius:10px; background:var(--card); }
+/* Panel lateral: el menú queda fijo a la izquierda y la herramienta carga al medio */
+.tabs{position:fixed;left:0;top:62px;bottom:0;width:230px;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:10px 8px;overflow-y:auto;background:var(--card);border-bottom:none;border-right:1px solid var(--line);z-index:5}
+main>*:not(.topbar):not(.tabs){margin-left:234px}
+.tabs .dd{position:static}
+.tabs .ddh{color:var(--accent)!important;font:600 11px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.12em;padding:12px 10px 4px;border:none!important;cursor:default}
+.tabs .ddm{display:block;position:static;min-width:0;padding:0;border:none;box-shadow:none;background:none}
+.tabs button{border:none;border-radius:6px;padding:6px 10px;font-size:13.5px;text-align:left}
+.tabs .ddm button.on,.tabs button.home-btn.on{background:var(--chip);color:var(--accent)}
+.tabs .ddm .sub{padding:4px 10px 0;font-size:10px}
 </style>
 </head>
 <body>
@@ -189,13 +198,13 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 </div>
 </div>
 </div>
-<nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
-<div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Tester de Bridges</button></div></div>
-<div class="dd"><button class="ddh">Clientes ▾</button><div class="ddm"><span class="sub">Gout</span><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
-<div class="dd"><button class="ddh">eFactura ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button></div></div>
-<div class="dd"><button class="ddh">Revisiones ▾</button><div class="ddm"><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button></div></div>
-<div class="dd"><button class="ddh">Generadores ▾</button><div class="ddm"><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button></div></div>
-<div class="dd"><button class="ddh">Lectores ▾</button><div class="ddm"><button data-tab="tef">Lector de logs POS</button></div></div></nav>
+<nav class="tabs" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
+<div class="dd"><button class="ddh">HiOffice</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Tester de Bridges</button></div></div>
+<div class="dd"><button class="ddh">Clientes</button><div class="ddm"><span class="sub">Gout</span><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
+<div class="dd"><button class="ddh">eFactura</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button></div></div>
+<div class="dd"><button class="ddh">Revisiones</button><div class="ddm"><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button></div></div>
+<div class="dd"><button class="ddh">Generadores</button><div class="ddm"><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button></div></div>
+<div class="dd"><button class="ddh">Lectores</button><div class="ddm"><button data-tab="tef">Lector de logs POS</button></div></div></nav>
 <div class="tab hidden cols" id="tab-ped">
 <section>
 <h2>Enviar pedido de prueba</h2>
@@ -1135,7 +1144,6 @@ $('btnBakeNames').onclick = () => {
 function showTab(name){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('hidden', t.id !== 'tab-' + name));
   document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-  $('tabsNav').classList.toggle('hidden', name === 'home');
   $('leadTxt').classList.toggle('hidden', name !== 'home');
   const fr = $('frame-' + name), src = $('tool-' + name);
   if (fr && src && !fr.srcdoc) fr.srcdoc = JSON.parse(src.textContent);   // se carga la primera vez que se abre
