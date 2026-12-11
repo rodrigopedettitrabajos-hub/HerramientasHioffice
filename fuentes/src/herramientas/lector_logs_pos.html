@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lector de logs POS</title>
+<style>
+  :root { --bg:#f4f4f4; --card:#fff; --text:#1d2433; --muted:#667085; --line:#e3e6eb; --accent:#d71920; --accent-text:#fff; --ok:#15803d; --err:#b91c1c;
+    --ok-bg:#dcfce7; --err-bg:#fee2e2; --th:#f0f2f5; --code:#f7f8fa; color-scheme:light; }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) { --bg:#14171b; --card:#1c2026; --text:#e6e9ed; --muted:#9aa3ad; --line:#2e343c; --accent:#f0484e; --ok:#7fd69f; --err:#f2877d; --ok-bg:#12301e; --err-bg:#3a1717; --th:#253041; --code:#171a1f; color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#14171b; --card:#1c2026; --text:#e6e9ed; --muted:#9aa3ad; --line:#2e343c; --accent:#f0484e; --ok:#7fd69f; --err:#f2877d; --ok-bg:#12301e; --err-bg:#3a1717; --th:#253041; --code:#171a1f; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { padding:20px 24px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:0 0 14px; }
+  textarea { width:100%; min-height:90px; font:12px Consolas, monospace; background:var(--code); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  textarea.drag { border-color:var(--accent); }
+  button { background:var(--accent); color:var(--accent-text); border:0; border-radius:8px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  button.sec { background:transparent; color:var(--text); border:1px solid var(--line); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .msg { padding:10px 14px; border-radius:8px; background:var(--err-bg); color:var(--err); }
+  details.rec { background:var(--card); border:1px solid var(--line); border-radius:10px; margin:0 0 12px; }
+  details.rec > summary { padding:12px 16px; cursor:pointer; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  details.rec > div { padding:0 16px 14px; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:4px; font-weight:600; background:var(--th); }
+  .tag.ok { background:var(--ok-bg); color:var(--ok); } .tag.err { background:var(--err-bg); color:var(--err); }
+  .big { font-size:18px; font-weight:700; }
+  .muted { color:var(--muted); font-size:13px; }
+  h3 { font-size:14px; margin:14px 0 6px; }
+  .kv { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:6px 16px; font-size:13px; }
+  .kv div span { color:var(--muted); display:block; font-size:12px; }
+  .kv div b { font-weight:600; word-break:break-all; }
+  .tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:5px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { background:var(--th); }
+  td.num, th.num { text-align:right; font-family:Consolas, monospace; }
+  tr.tot td { font-weight:700; }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.4 Consolas, monospace; overflow:auto; max-height:480px; margin:6px 0 0; }
+  details.sub2 > summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lector de logs POS</h1>
+  <p class="sub">Abrí o pegá un log del cliente TEF del POS (<code>tefclient_last_intent.txt</code>, <code>tefclient_transactions.txt</code>) para verlo ordenado: importes, líneas de la venta, impuestos, medios de pago y el XML completo.</p>
+  <div class="card">
+    <textarea id="txt" placeholder="Pegá el log acá, o arrastrá el archivo .txt"></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".txt,.log,.xml" multiple>
+      <button id="go">Leer</button>
+      <button class="sec" id="clr">Limpiar</button>
+      <button class="sec" id="all">Abrir / cerrar todo</button>
+    </div>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MONEDAS = { 858: 'UYU', 840: 'USD', 32: 'ARS', 986: 'BRL', 978: 'EUR' };
+const CENTESIMOS = ['Amount', 'TaxAmount', 'TipAmount'];   // en el log vienen sin coma: 71825 = 718,25
+
+/* Separa el texto en registros y cada registro en campos { clave, sección, valor }.
+   Sirve para los dos formatos: "--- Clave ---" + valor (last_intent) y "CLAVE : valor" (transactions). */
+function parseLog(text){
+  const recs = [];
+  for (const blk of text.replace(/\r/g, '').split(/^={10,}\s*$/m)){
+    if (!blk.trim()) continue;
+    const fields = [], lines = blk.split('\n');
+    let sec = '', buf = [];
+    const flush = () => {
+      const body = buf.join('\n').trim(); buf = [];
+      if (!sec) return;
+      const kv = body.split('\n').filter(l => l.trim());
+      if (kv.length && kv.every(l => /^[A-Za-z][\w ]*?\s*:(\s|$)/.test(l) && !l.startsWith('<')))
+        for (const l of kv){ const i = l.indexOf(':'); fields.push({ key: l.slice(0, i).trim(), sec, val: l.slice(i + 1).trim() }); }
+      else fields.push({ key: sec, sec, val: body });
+    };
+    for (const l of lines){
+      const m = l.match(/^---\s*(.+?)\s*---\s*$/);
+      if (m){ flush(); sec = m[1]; continue; }
+      const t = !sec && l.match(/^([A-Za-z][\w ]*?)\s*:\s?(.*)$/);
+      if (t){ fields.push({ key: t[1].trim(), sec: '', val: t[2].trim() }); continue; }
+      if (sec) buf.push(l);
+    }
+    flush();
+    if (fields.length) recs.push(fields);
+  }
+  return recs;
+}
+const get = (f, k) => { const x = f.find(x => x.key.toLowerCase() === k.toLowerCase()); return x ? x.val : ''; };
+const num = s => { s = String(s ?? '').trim(); if (!s || s === 'null') return NaN; return +(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); };
+const money = n => isNaN(n) ? '' : n.toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cents = s => money(num(s) / 100);
+const qty = n => isNaN(n) ? '' : n.toLocaleString('es-UY', { maximumFractionDigits: 3 });
+
+/* XML de HiOffice: <XField Key="..."> agrupados por sección */
+const fieldsOf = el => { const o = {}; if (el) for (const c of el.children) if (c.hasAttribute('Key')) o[c.getAttribute('Key')] = c.textContent; return o; };
+function prettyXml(node, ind = ''){
+  const kids = [...node.children];
+  const attrs = [...node.attributes].map(a => ` ${a.name}="${a.value}"`).join('');
+  if (!kids.length) return `${ind}<${node.nodeName}${attrs}${node.textContent ? `>${node.textContent}</${node.nodeName}>` : '/>'}`;
+  return `${ind}<${node.nodeName}${attrs}>\n${kids.map(k => prettyXml(k, ind + '  ')).join('\n')}\n${ind}</${node.nodeName}>`;
+}
+const xmlDoc = s => { const d = new DOMParser().parseFromString(s.replace(/^<\?xml[^>]*>\s*/, ''), 'application/xml'); return d.querySelector('parsererror') ? null : d; };
+const kvHtml = pairs => '<div class="kv">' + pairs.filter(([, v]) => v !== '' && v != null).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('') + '</div>';
+const table = (head, rows, numCols = []) => '<div class="tablewrap"><table><tr>' + head.map((h, i) => `<th${numCols.includes(i) ? ' class="num"' : ''}>${esc(h)}</th>`).join('') + '</tr>'
+  + rows.map(r => `<tr${r.tot ? ' class="tot"' : ''}>` + r.map((c, i) => `<td${numCols.includes(i) ? ' class="num"' : ''}>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table></div>';
+
+function documentHtml(xml){
+  const d = xmlDoc(xml);
+  if (!d) return '<div class="msg">El XML del documento no se pudo leer.</div><pre>' + esc(xml) + '</pre>';
+  const H = fieldsOf(d.querySelector('Header')), shop = fieldsOf(d.querySelector('Shop')), comp = fieldsOf(d.querySelector('Company')), sel = fieldsOf(d.querySelector('Seller'));
+  const cust = fieldsOf(d.querySelector('Customer')), disc = fieldsOf(d.querySelector('Header > Discount'));
+  let h = '<h3>Venta</h3>' + kvHtml([['Fecha y hora', `${H.Date || ''} ${H.Time || ''}`.trim()], ['Total', `${H.CurrencyISOCode || ''} ${money(num(H.NetAmount))}`],
+    ['Impuestos', money(num(H.TaxesAmount))], ['Serie / Número', `${H.Serie || '—'} / ${H.Number || ''}`], ['Z', H.Z], ['Caja (PosId)', H.PosId],
+    ['Servicio', H.ServiceType], ['Sala / Mesa', H.RoomName || H.TableNumber ? `${H.RoomName || ''} / ${H.TableNumber || ''}` : ''],
+    ['Vendedor', sel.Name], ['Cliente', cust.customerId && cust.customerId !== '0' ? cust.customerId : ''], ['Local', shop.Name], ['Empresa', comp.FiscalName || comp.Name],
+    ['RUT', comp.FiscalId], ['Descuento del documento', num(disc.Percentage) ? disc.Percentage + ' %' : ''], ['SaleId', H.SaleId]]);
+  const lines = [...d.querySelectorAll('Lines > Line')].map(l => fieldsOf(l));
+  if (lines.length){
+    let sum = 0;
+    const rows = lines.map(L => { sum += num(L.NetAmount) || 0; return [L.LineNumber, L.ProductReference, L.Name + (L.Size ? ' (' + L.Size + ')' : ''), qty(num(L.Units)), money(num(L.Price)),
+      num(L.DiscountPercentage) ? qty(num(L.DiscountPercentage)) + ' %' : '', money(num(L.BaseAmount)), money(num(L.TaxesAmount)), money(num(L.NetAmount))]; });
+    const tot = ['', '', 'Suma de líneas', '', '', '', '', '', money(sum)]; tot.tot = true; rows.push(tot);
+    h += '<h3>Líneas</h3>' + table(['#', 'Ref.', 'Artículo', 'Unid.', 'Precio', 'Desc.', 'Base', 'Impuestos', 'Importe'], rows, [3, 4, 6, 7, 8]);
+  }
+  const taxes = [...d.querySelectorAll('Taxes > Tax')].map(t => fieldsOf(t));
+  if (taxes.length) h += '<h3>Impuestos</h3>' + table(['Impuesto', '%', 'Base', 'Importe'], taxes.map(t => [t.Description || ('Id ' + t.TaxId), qty(num(t.Percentage)), money(num(t.TaxBase)), money(num(t.TaxAmount))]), [1, 2, 3]);
+  const pays = [...d.querySelectorAll('PaymentMeans > PaymentMean')].map(p => fieldsOf(p));
+  if (pays.length) h += '<h3>Medios de pago</h3>' + table(['Medio de pago', 'Importe', 'Moneda', 'Recargo/desc.', 'Transacción', 'Autorización'],
+    pays.map(p => [p.Description || p.PaymenMeanName, money(num(p.Amount)), p.CurrencyISOCode, num(p.ChargeDiscountValue) ? qty(num(p.ChargeDiscountValue)) + ' %' : '', p.TransactionId, p.AuthorizationId]), [1]);
+  return h + '<details class="sub2"><summary>Ver XML del documento completo (ordenado)</summary><pre>' + esc(prettyXml(d.documentElement)) + '</pre></details>';
+}
+function taxDetailHtml(xml){
+  const d = xmlDoc(xml); if (!d) return '';
+  const t = [...d.querySelectorAll('taxDetail')];
+  if (!t.length) return '';
+  const v = (x, k) => x.querySelector(k)?.textContent || '';
+  return '<h3>Detalle de impuestos enviado al TEF</h3>' + table(['Id', '%', 'Base', 'Importe', 'Motivo exención'], t.map(x => [v(x, 'taxId'), qty(num(v(x, 'percentage')) / 100), cents(v(x, 'taxBase')), cents(v(x, 'taxAmount')), v(x, 'exemptReason')]), [1, 2, 3]);
+}
+
+function recordHtml(f, open){
+  const res = get(f, 'RESULTADO'), ts = get(f, 'TIMESTAMP'), cur = MONEDAS[get(f, 'CurrencyISO')] || get(f, 'CurrencyISO');
+  const cls = /^APROBAD/i.test(res) ? 'ok' : /^(BLOQUEAD|RECHAZ|ERROR|DENEG|CANCEL)/i.test(res) ? 'err' : '';
+  const card = get(f, 'CardNumber');
+  let h = `<details class="rec"${open ? ' open' : ''}><summary><span class="muted">${esc(ts.replace('T', ' '))}</span>`
+    + (res ? `<span class="tag ${cls}">${esc(res)}</span>` : get(f, 'TransactionType') ? `<span class="tag">${esc(get(f, 'TransactionType'))}</span>` : '')
+    + `<span class="big">${esc(cur ? cur + ' ' : '')}${cents(get(f, 'Amount'))}</span>`
+    + (card ? `<span class="muted">Tarjeta ${esc(card)}…</span>` : '') + (get(f, 'TenderType') ? `<span class="muted">${esc(get(f, 'TenderType'))}</span>` : '') + '</summary><div>';
+  // Campos simples (sin XML) agrupados por su sección del log; los importes en centésimos se muestran con coma
+  const simple = f.filter(x => !x.val.trimStart().startsWith('<') && !['TIMESTAMP', 'Timestamp', 'RESULTADO'].includes(x.key));
+  const secs = [...new Set(simple.map(x => x.sec))];
+  const label = x => CENTESIMOS.includes(x.key) ? [x.key, cents(x.val)] : x.key === 'CurrencyISO' ? [x.key, `${x.val} (${cur})`] : [x.key, x.val === '' ? '—' : x.val];
+  const simpleSecs = secs.filter(s => simple.some(x => x.sec === s && x.key !== s));
+  h += '<h3>Datos de la transacción</h3>' + kvHtml(simple.filter(x => !simpleSecs.includes(x.sec)).map(label));
+  for (const s of simpleSecs) h += `<h3>${esc(s.charAt(0) + s.slice(1).toLowerCase())}</h3>` + kvHtml(simple.filter(x => x.sec === s).map(label));
+  const doc = f.find(x => /^document ?data$/i.test(x.key) && x.val.includes('<'));
+  if (doc) h += documentHtml(doc.val);
+  const td = get(f, 'TaxDetail'); if (td) h += taxDetailHtml(td);
+  for (const x of f.filter(x => x !== doc && x.key !== 'TaxDetail' && x.val.trimStart().startsWith('<')))
+    h += `<details class="sub2"><summary>${esc(x.key)}</summary><pre>${esc(x.val)}</pre></details>`;
+  return h + '</div></details>';
+}
+
+function render(){
+  const text = $('txt').value;
+  if (!text.trim()){ $('out').innerHTML = ''; return; }
+  const recs = parseLog(text);
+  if (!recs.length){ $('out').innerHTML = '<div class="msg">No encontré datos con el formato de log del TEF.</div>'; return; }
+  let h = '';
+  if (recs.length > 1){
+    const rows = recs.map(f => [get(f, 'TIMESTAMP').replace('T', ' ').slice(0, 19), get(f, 'RESULTADO') || get(f, 'TransactionType'), get(f, 'CardNumber'), cents(get(f, 'Amount')), cents(get(f, 'TaxAmount'))]);
+    h += '<div class="card"><b>' + recs.length + ' transacciones</b>' + table(['Fecha y hora', 'Resultado', 'Tarjeta', 'Importe', 'Impuestos'], rows, [3, 4]) + '</div>';
+  }
+  $('out').innerHTML = h + recs.map((f, i) => recordHtml(f, recs.length === 1)).join('');
+}
+
+async function loadFiles(files){
+  const texts = await Promise.all([...files].map(f => f.text()));
+  $('txt').value = texts.join('\n========================================\n');
+  render();
+}
+$('file').onchange = e => loadFiles(e.target.files);
+$('go').onclick = render;
+$('clr').onclick = () => { $('txt').value = ''; $('file').value = ''; render(); };
+$('all').onclick = () => { const d = [...document.querySelectorAll('details.rec')]; const o = !d.every(x => x.open); d.forEach(x => x.open = o); };
+$('txt').addEventListener('paste', () => setTimeout(render, 0));
+$('txt').addEventListener('dragover', e => { e.preventDefault(); $('txt').classList.add('drag'); });
+$('txt').addEventListener('dragleave', () => $('txt').classList.remove('drag'));
+$('txt').addEventListener('drop', e => { e.preventDefault(); $('txt').classList.remove('drag'); if (e.dataTransfer.files.length) loadFiles(e.dataTransfer.files); });
+</script>
+</body>
+</html>

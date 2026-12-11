@@ -161,13 +161,14 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 <button class="hcard" data-go="rcu"><span class="ic">#</span><span><b>Revisión cantidad clientes HIOPOS Uruguay</b><span class="d">Limpiar el Excel de terminales del cloud (sin demos ni pruebas) y ordenarlo por última conexión.</span></span></button>
 <button class="hcard" data-go="pos"><span class="ic">🖥</span><span><b>Generador POS</b><span class="d">Armar la cadena de conexión del POS (RESONET / FISERV) y copiarla.</span></span></button>
+<button class="hcard" data-go="tef"><span class="ic">📜</span><span><b>Lector de logs POS</b><span class="d">Ver ordenado el log del cliente TEF del POS: importes, líneas, impuestos, medios de pago y el XML.</span></span></button>
 <button class="hcard" data-go="ped"><span class="ic">🛵</span><span><b>Generar pedidos</b><span class="d">Mandar pedidos de prueba de PedidosYa a NIKA, con el ID y la fecha que quieras.</span></span></button>
 </div>
 </div>
 <nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
 <div class="dd"><button class="ddh">HiOffice ▾</button><div class="ddm"><button data-tab="transform">Transformar</button><button data-tab="validate">Validar JSON</button><button data-tab="csv">Pasar a CSV</button><button data-tab="bridge">Tester de Bridges</button></div></div>
 <div class="dd"><button class="ddh">Cliente Gout ▾</button><div class="ddm"><button data-tab="con">Consumos Conatel y Vivion</button><button data-tab="liq">Unificador de liquidación</button></div></div>
-<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button></div></div></nav>
+<div class="dd"><button class="ddh">Otras herramientas ▾</button><div class="ddm"><button data-tab="cfe">Lector de CFE</button><button data-tab="cli">Clientes en Manager</button><button data-tab="rcu">Revisión cantidad clientes HIOPOS Uruguay</button><button data-tab="pos">Generador POS</button><button data-tab="ped">Generar pedidos</button><button data-tab="tef">Lector de logs POS</button></div></div></nav>
 <div class="tab hidden cols" id="tab-ped">
 <section>
 <h2>Enviar pedido de prueba</h2>
@@ -210,6 +211,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 </section>
 </div>
 <div class="tab hidden" id="tab-pos"><iframe class="toolframe" id="frame-pos" title="Generador POS" allow="clipboard-write"></iframe></div>
+<div class="tab hidden" id="tab-tef"><iframe class="toolframe" id="frame-tef" title="Lector de logs POS"></iframe></div>
 <div class="tab hidden" id="tab-liq"><iframe class="toolframe" id="frame-liq" title="Unificador de liquidación"></iframe></div>
 <div class="tab hidden" id="tab-rcu">
 <section>
@@ -441,6 +443,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <script id="tool-cfe" type="application/json">__TOOL_CFE__</script>
 <script id="tool-liq" type="application/json">__TOOL_LIQ__</script>
 <script id="tool-pos" type="application/json">__TOOL_POS__</script>
+<script id="tool-tef" type="application/json">__TOOL_TEF__</script>
 <script id="core">
 // ---- Lógica de conversión (sin DOM) ----
 // HiOffice no siempre informa recordsInserted/recordsUpdated: sin esos datos no se puede decir que no cambió nada.
