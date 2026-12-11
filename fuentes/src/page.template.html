@@ -49,15 +49,15 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:520px;width:100%;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .modal h2{font-size:18px;margin:0 0 6px}
 .modal .grid{grid-template-columns:1fr}
-.home h2.grp{font:600 12px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);margin:22px 0 10px;flex-wrap:nowrap}
+.home{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px 16px;align-items:start}
+.home h2.grp{font:600 12px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);margin:0 0 8px;flex-wrap:nowrap}
 .home h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
-.home h2.grp:first-child{margin-top:0}
-.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.hcard{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.homegrid{display:grid;gap:6px}
+.hcard{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
 .hcard:hover,.hcard:focus-visible{border-color:var(--accent);transform:translateY(-1px)}
-.hcard .ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:var(--chip);color:var(--accent);font-size:19px}
-.hcard b{display:block;font-size:15px;margin-bottom:2px}
-.hcard span.d{display:block;font-size:13px;color:var(--muted);font-weight:400;line-height:1.4}
+.hcard .ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--chip);color:var(--accent);font-size:16px}
+.hcard b{display:block;font-size:14px;margin-bottom:1px}
+.hcard span.d{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.35}
 .tabs button.home-btn{color:var(--text)}
 .tabs{display:flex;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tabs button{background:none;color:var(--muted);border-radius:7px 7px 0 0;padding:9px 14px;font-size:14px;border-bottom:2px solid transparent}
@@ -70,7 +70,7 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
 .tabs .ddm button:hover{color:var(--text)}
 .dd:has(.on)>.ddh{color:var(--accent);border-bottom-color:var(--accent)}
 .ddm .sub,.home h3.sub{display:block;font:600 11px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:6px 14px 2px;margin:0}
-.home h3.sub{padding:0 0 8px}
+.home h3.sub{padding:0 0 6px}
 .msg.err{background:var(--err-bg);color:var(--err)}
 .msg:not(.ok):not(.warn):not(.err){background:var(--chip);color:var(--text)}
 ul.checks{list-style:none;padding:0;margin:10px 0 0;font-size:13.5px}
@@ -145,6 +145,7 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <div id="updBanner" class="msg ok hidden" style="margin:0 0 12px"><b>Hay una versión nueva del programa<span id="updVer"></span>.</b> Pulsa “↻ Reiniciar y actualizar” para usarla. <a href="#" id="updNov">Ver novedades</a></div>
 <p class="lead" id="leadTxt">¿Qué quieres hacer?</p>
 <div class="tab home" id="tab-home">
+<div class="hgrp">
 <h2 class="grp">HiOffice</h2>
 <div class="homegrid">
 <button class="hcard" data-go="transform"><span class="ic">⇄</span><span><b>Transformar</b><span class="d">Convertir dashboards en exportaciones y al revés.</span></span></button>
@@ -152,29 +153,40 @@ button.sec{background:var(--chip);color:var(--accent);font-weight:600;font-size:
 <button class="hcard" data-go="csv"><span class="ic">▤</span><span><b>Pasar a CSV</b><span class="d">Convertir una exportación de HiOffice en CSV, como ejemplo o para importar (por ejemplo, stock).</span></span></button>
 <button class="hcard" data-go="bridge"><span class="ic">⇅</span><span><b>Tester de Bridges</b><span class="d">Lanzar exportaciones e importaciones reales y guardar las pruebas por cliente.</span></span></button>
 </div>
+</div>
+<div class="hgrp">
 <h2 class="grp">Clientes</h2>
 <h3 class="sub">Gout</h3>
 <div class="homegrid">
 <button class="hcard" data-go="con"><span class="ic">☎</span><span><b>Consumos Conatel y Vivion</b><span class="d">Traer la exportación de consumos del día o del mes desde HiOffice y bajarla en Excel agrupada por empleado.</span></span></button>
 <button class="hcard" data-go="liq"><span class="ic">∑</span><span><b>Unificador de liquidación</b><span class="d">Sumar el “No retenido” de una liquidación nueva al archivo de HiOffice por número de empleado.</span></span></button>
 </div>
+</div>
+<div class="hgrp">
 <h2 class="grp">eFactura</h2>
 <div class="homegrid">
 <button class="hcard" data-go="cfe"><span class="ic">🧾</span><span><b>Lector de CFE</b><span class="d">Leer una carpeta de XML de comprobantes fiscales y exportarla a CSV o Excel.</span></span></button>
 </div>
+</div>
+<div class="hgrp">
 <h2 class="grp">Revisiones</h2>
 <div class="homegrid">
 <button class="hcard" data-go="cli"><span class="ic">👥</span><span><b>Clientes en Manager</b><span class="d">Buscar clientes en la base de ICG Manager y ver cuáles del Excel del cloud faltan.</span></span></button>
 <button class="hcard" data-go="rcu"><span class="ic">#</span><span><b>Revisión cantidad clientes HIOPOS Uruguay</b><span class="d">Limpiar el Excel de terminales del cloud (sin demos ni pruebas) y ordenarlo por última conexión.</span></span></button>
 </div>
+</div>
+<div class="hgrp">
 <h2 class="grp">Generadores</h2>
 <div class="homegrid">
 <button class="hcard" data-go="pos"><span class="ic">🖥</span><span><b>Generador POS</b><span class="d">Armar la cadena de conexión del POS (RESONET / FISERV) y copiarla.</span></span></button>
 <button class="hcard" data-go="ped"><span class="ic">🛵</span><span><b>Generar pedidos</b><span class="d">Mandar pedidos de prueba de PedidosYa a NIKA, con el ID y la fecha que quieras.</span></span></button>
 </div>
+</div>
+<div class="hgrp">
 <h2 class="grp">Lectores</h2>
 <div class="homegrid">
 <button class="hcard" data-go="tef"><span class="ic">📜</span><span><b>Lector de logs POS</b><span class="d">Ver ordenado el log del cliente TEF del POS: importes, líneas, impuestos, medios de pago y el XML.</span></span></button>
+</div>
 </div>
 </div>
 <nav class="tabs hidden" id="tabsNav"><button data-tab="home" class="home-btn">⌂ Inicio</button>
