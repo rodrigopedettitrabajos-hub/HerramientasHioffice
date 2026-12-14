@@ -24,6 +24,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -171,7 +172,22 @@ func handlePing(w http.ResponseWriter, r *http.Request) {
 	mu.Unlock()
 	// Sin cabeceras CORS: otras webs no pueden leer el token.
 	writeJSON(w, 200, map[string]any{"ok": true, "app": appID, "token": token, "version": 2, "exe": true,
-		"dataDir": dataDir, "secrets": secretsSupported(), "update": updateAvailable(), "appVersion": version, "nueva": nuevaTag(), "db": db != nil})
+		"dataDir": dataDir, "secrets": secretsSupported(), "update": updateAvailable(), "appVersion": version, "nueva": nuevaTag(), "db": db != nil,
+		"inicioSoportado": inicioSoportado, "inicioWin": inicioActivo()})
+}
+
+// Activa o quita «Iniciar con Windows».
+func handleInicio(w http.ResponseWriter, r *http.Request) {
+	var v struct{ Activo bool }
+	if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&v) != nil {
+		writeJSON(w, 400, map[string]string{"error": "pedido inválido"})
+		return
+	}
+	if err := setInicio(v.Activo); err != nil {
+		writeJSON(w, 200, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "inicioWin": inicioActivo()})
 }
 
 type relayReq struct {
@@ -504,12 +520,14 @@ func main() {
 	mux.HandleFunc("/__helper/novedades", guard(handleNovedades, true))
 	mux.HandleFunc("/__helper/clientes", guard(handleClientes, true))
 	mux.HandleFunc("/__helper/xlsx", guard(handleXlsx, true))
+	mux.HandleFunc("/__helper/inicio", guard(handleInicio, true))
 	mux.HandleFunc("/__helper/xlsx-salida", guard(handleXlsxSalida, true))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	addr := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	log.Printf("Herramientas HiOffice en %s (datos: %s)", addr, dataDir)
 	go srv.Serve(ln)
-	if !restarted {
+	// Al arrancar con Windows (--inicio) se queda sólo en el ícono de la bandeja, sin abrir el navegador.
+	if !restarted && !slices.Contains(os.Args[1:], "--inicio") {
 		openBrowser(addr)
 	}
 	startTray(addr)
