@@ -71,8 +71,8 @@ input:focus,select:focus{border-color:var(--accent)}
             <option value="FISERV">FISERV</option>
           </select>
         </div>
-        <!-- Versión 101+: suma Print, TaxRefund (no TaxRefound), sin Promo y sin PROV si es FISERV -->
-        <label class="check" id="v101Field"><input type="checkbox" id="v101"> Versión 101+</label>
+        <!-- Integración DX8000 (solo FISERV): suma Print, TaxRefund (no TaxRefound), sin Promo ni PROV. Sin el check, FISERV sale igual que RESONET con PROV=FISERV -->
+        <label class="check" id="v101Field"><input type="checkbox" id="v101"> Integración DX8000</label>
         <div class="field">
           <label for="posId">PosID</label>
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
@@ -196,6 +196,9 @@ input:focus,select:focus{border-color:var(--accent)}
     ]
   };
 
+  // La tabla de FISERV (0-5) es solo para la Integración DX8000; sin el check, FISERV usa la de RESONET
+  const taxKey = () => provEl.value === 'FISERV' && v101El.checked ? 'FISERV' : 'RESONET';
+
   function updateTaxOptions(prov, desiredVal) {
     const items = TAX_DATA[prov] || TAX_DATA.RESONET;
     if (prov === 'FISERV') {
@@ -261,13 +264,13 @@ input:focus,select:focus{border-color:var(--accent)}
 
     // Formato exacto:
     // PosID=57002166;Branch=1;UserID=1;SystemID=279658f7-143d-4c87-b354-810df640d850;TaxRefound=1;ClientApp=1;Production=true;PROV=RESONET;Promo=false
-    const v101 = prov === 'FISERV' && v101El.checked, print = printEl.value;   // Versión 101+ sólo existe para FISERV
+    const v101 = prov === 'FISERV' && v101El.checked, print = printEl.value;   // Integración DX8000 sólo existe para FISERV
     document.getElementById('v101Field').hidden = prov !== 'FISERV';
     document.getElementById('printField').hidden = !v101;
     document.getElementById('promoField').hidden = v101;
-    // Versión 101+: PosID=...;TaxRefund=4;ClientApp=1;Production=true;Print=2 (sin Promo; PROV solo con RESONET; Print ausente = no va)
+    // Integración DX8000: PosID=...;TaxRefund=4;ClientApp=1;Production=true;Print=2 (sin Promo ni PROV; Print ausente = no va)
     const result = v101
-      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=${clientApp};Production=${production}` + (prov === 'FISERV' ? '' : `;PROV=${prov}`) + (print ? `;Print=${print}` : '')
+      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=${clientApp};Production=${production}` + (print ? `;Print=${print}` : '')
       : `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo}`;
     outputEl.textContent = result;
 
@@ -296,7 +299,7 @@ input:focus,select:focus{border-color:var(--accent)}
   function loadState() {
     const applyData = (data) => {
       if (!data) {
-        updateTaxOptions(provEl.value, 1);
+        updateTaxOptions(taxKey(), 1);
         updateString();
         return;
       }
@@ -309,7 +312,7 @@ input:focus,select:focus{border-color:var(--accent)}
       v101El.checked = !!data.v101;
       if (data.print !== undefined) printEl.value = data.print;
 
-      updateTaxOptions(provEl.value, data.taxRefound);
+      updateTaxOptions(taxKey(), data.taxRefound);
       updateString();
     };
 
@@ -328,10 +331,11 @@ input:focus,select:focus{border-color:var(--accent)}
   }
 
   // Event Listeners
-  provEl.addEventListener('change', () => {
-    updateTaxOptions(provEl.value, parseInt(taxRefoundEl.value, 10));
+  const onVariante = () => {
+    updateTaxOptions(taxKey(), parseInt(taxRefoundEl.value, 10));
     updateString();
-  });
+  };
+  provEl.addEventListener('change', onVariante);
 
   posIdEl.addEventListener('input', updateString);
   systemIdEl.addEventListener('input', updateString);
@@ -342,7 +346,7 @@ input:focus,select:focus{border-color:var(--accent)}
   clientAppEl.addEventListener('input', updateString);
   productionEl.addEventListener('change', updateString);
   promoEl.addEventListener('change', updateString);
-  v101El.addEventListener('change', updateString);
+  v101El.addEventListener('change', onVariante);
   printEl.addEventListener('change', updateString);
 
   btnCopy.addEventListener('click', () => {
