@@ -28,6 +28,7 @@ label{font-size:13px;color:var(--muted)}
 .paso:first-child{margin-top:0;padding-top:0;border-top:0}
 .paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
 .check:has(input:disabled){opacity:.5;cursor:default}
+.ayuda{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--chip);color:var(--accent);font-size:11px;font-weight:700;cursor:help;vertical-align:1px}
 [hidden]{display:none!important}
 input,select{background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:100%;min-width:0;outline:none}
 select{text-overflow:ellipsis}
@@ -122,28 +123,28 @@ input:focus,select:focus{border-color:var(--accent)}
       <h2 class="paso"><span>4</span> Opciones</h2>
       <div class="row">
         <div class="field">
-          <label for="production">Production</label>
+          <label for="production">Production <span class="ayuda" tabindex="0" title="Decide si el POS tiene uso real o es de pruebas. true: producción real. false: testing.">?</span></label>
           <select id="production">
             <option value="true" selected>true</option>
             <option value="false">false</option>
           </select>
         </div>
         <div class="field" id="promoField">
-          <label for="promo">Promo</label>
+          <label for="promo">Promo <span class="ayuda" tabindex="0" title="Si acepta las promos de 15%, 20% y 25% de ITAÚ. Aplica para POS RESONET.">?</span></label>
           <select id="promo">
             <option value="false" selected>false</option>
             <option value="true">true</option>
           </select>
         </div>
         <div class="field" id="cuotasField">
-          <label for="cuotas">PedirCuotas</label>
+          <label for="cuotas">PedirCuotas <span class="ayuda" tabindex="0" title="Si acepta cuotas. También lo tiene que configurar el proveedor del POS.">?</span></label>
           <select id="cuotas">
             <option value="false" selected>false</option>
             <option value="true">true</option>
           </select>
         </div>
         <div class="field" id="printField">
-          <label for="print">Print</label>
+          <label for="print">Print <span class="ayuda" tabindex="0" title="Qué se imprime. 1: solo copia de cliente. 2: copia de cliente y de comercio. 0: no se imprime. Ausente: no va en la cadena.">?</span></label>
           <select id="print">
             <option value="">ausente (no se imprime)</option>
             <option value="0">0 - No se imprime</option>
