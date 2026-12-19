@@ -31,6 +31,7 @@ label{font-size:13px;color:var(--muted)}
 .paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
 .check:has(input:disabled){opacity:.5;cursor:default}
 .ayuda{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--chip);color:var(--accent);font-size:11px;font-weight:700;cursor:help;vertical-align:1px}
+.ayuda-pop{position:absolute;z-index:10;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 [hidden]{display:none!important}
 input,select{background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:100%;min-width:0;outline:none}
 select{text-overflow:ellipsis}
@@ -101,30 +102,7 @@ input:focus,select:focus{border-color:var(--accent)}
         <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
       </div>
       </div>
-      <h2 class="paso"><span>3</span> Devolución de impuestos</h2>
-      <div class="field">
-        <div class="label-with-action">
-          <label for="taxRefound">TaxRefound</label>
-          <span id="taxHint" class="badge">0 - 7</span>
-        </div>
-        <select id="taxRefound"></select>
-      </div>
-      <!-- Tabla de referencia desplegable (cerrada por defecto) -->
-      <details class="tax-details" open>
-        <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
-        <table class="tax-table">
-          <thead>
-            <tr>
-              <th id="thCode" style="width: 50px;">Valor</th>
-              <th>Descripción</th>
-              <th style="width: 55px;">Ley</th>
-            </tr>
-          </thead>
-          <tbody id="taxTableBody"></tbody>
-        </table>
-      </details>
-
-      <h2 class="paso"><span>4</span> Opciones</h2>
+      <h2 class="paso"><span>3</span> Opciones</h2>
       <div class="row">
         <div class="field">
           <label for="production">Production <span class="ayuda" tabindex="0" title="Decide si el POS tiene uso real o es de pruebas. true: producción real. false: testing.">?</span></label>
@@ -157,6 +135,29 @@ input:focus,select:focus{border-color:var(--accent)}
           </select>
         </div>
       </div>
+      <h2 class="paso"><span>4</span> Devolución de impuestos</h2>
+      <div class="field">
+        <div class="label-with-action">
+          <label for="taxRefound">TaxRefound</label>
+          <span id="taxHint" class="badge">0 - 7</span>
+        </div>
+        <select id="taxRefound"></select>
+      </div>
+      <!-- Tabla de referencia desplegable (cerrada por defecto) -->
+      <details class="tax-details" open>
+        <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
+        <table class="tax-table">
+          <thead>
+            <tr>
+              <th id="thCode" style="width: 50px;">Valor</th>
+              <th>Descripción</th>
+              <th style="width: 55px;">Ley</th>
+            </tr>
+          </thead>
+          <tbody id="taxTableBody"></tbody>
+        </table>
+      </details>
+
 
       <h2 class="paso"><span>5</span> Copiá la cadena</h2>
       <div class="result-box">
@@ -401,6 +402,29 @@ input:focus,select:focus{border-color:var(--accent)}
   // Inicializar
   loadState();
 })();
+</script>
+<script>
+// «?» clickeable: muestra su texto en un globito (el title queda para el mouse)
+{
+  const pop = document.createElement('div');
+  pop.className = 'ayuda-pop'; pop.hidden = true; pop.setAttribute('role', 'tooltip');
+  document.body.appendChild(pop);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.ayuda');
+    if (!a) { pop.hidden = true; return; }
+    e.preventDefault();   // que no abra el select de la etiqueta
+    if (!pop.hidden && pop.textContent === a.title) { pop.hidden = true; return; }
+    pop.textContent = a.title;
+    const r = a.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - 270)) + scrollX + 'px';
+    pop.style.top = r.bottom + scrollY + 6 + 'px';
+    pop.hidden = false;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') pop.hidden = true;
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('ayuda')) { e.preventDefault(); e.target.click(); }
+  });
+}
 </script>
 </body>
 </html>
