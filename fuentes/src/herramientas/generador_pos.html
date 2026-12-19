@@ -55,7 +55,15 @@ input:focus,select:focus{border-color:var(--accent)}
 .acciones{display:flex}
 .btn-tour{margin-left:auto;white-space:nowrap;flex:none;background:var(--chip);color:var(--accent);border:1px solid transparent;border-radius:999px;padding:6px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
 .btn-tour:hover,.btn-tour:focus-visible{border-color:var(--accent);outline:none}
+.btn-tour{animation:tourGlow 2.4s ease-in-out infinite}
+@keyframes tourGlow{0%,100%{box-shadow:0 0 4px 0 color-mix(in srgb,var(--accent) 35%,transparent)}50%{box-shadow:0 0 14px 3px color-mix(in srgb,var(--accent) 60%,transparent)}}
+@media (prefers-reduced-motion:reduce){.btn-tour{animation:none;box-shadow:0 0 10px 1px color-mix(in srgb,var(--accent) 45%,transparent)}}
 .tour-on{outline:2px solid var(--accent);outline-offset:5px;border-radius:6px;position:relative;z-index:5}
+.tour-on.anim{animation:tourMarca .35s ease-out}
+.tour-pop.anim{animation:tourEntra .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes tourEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes tourMarca{from{outline-color:transparent;outline-offset:12px}to{outline-color:var(--accent);outline-offset:5px}}
+@media (prefers-reduced-motion:reduce){.tour-on.anim,.tour-pop.anim{animation:none}}
 .tour-pop{position:absolute;z-index:20;width:min(340px,calc(100vw - 24px));background:var(--card);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px}
 .tour-pop b{display:block;margin-bottom:4px;color:var(--accent)}
 .tour-p{margin:4px 0 0;line-height:1.45}
@@ -482,9 +490,9 @@ input:focus,select:focus{border-color:var(--accent)}
   pop.className = 'tour-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
   document.body.appendChild(pop);
   let i = -1, marcado = null;
-  const cerrar = () => { pop.hidden = true; marcado?.classList.remove('tour-on'); marcado = null; i = -1; };
+  const cerrar = () => { pop.hidden = true; marcado?.classList.remove('tour-on', 'anim'); marcado = null; i = -1; };
   const mostrar = n => {
-    marcado?.classList.remove('tour-on');
+    marcado?.classList.remove('tour-on', 'anim');
     i = n;
     const [sel, titulo, hace, va] = PASOS[n];
     let el = document.querySelector(sel);
@@ -503,6 +511,7 @@ input:focus,select:focus{border-color:var(--accent)}
     nav.append(btn('✕', '', cerrar)); nav.lastChild.title = 'Cerrar'; nav.lastChild.setAttribute('aria-label', 'Cerrar tutorial');
     pop.append(b, t, nav);
     pop.hidden = false;
+    for (const x of [pop, el]) { x.classList.remove('anim'); void x.offsetWidth; x.classList.add('anim'); }   // reinicia la animación en cada paso
     el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const r = el.getBoundingClientRect();
     pop.style.left = Math.max(12, Math.min(r.left, document.documentElement.clientWidth - pop.offsetWidth - 12)) + scrollX + 'px';
