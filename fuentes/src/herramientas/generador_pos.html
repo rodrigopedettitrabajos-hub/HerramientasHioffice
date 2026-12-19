@@ -24,6 +24,8 @@ label{font-size:13px;color:var(--muted)}
 .row.dos{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
 .check input{width:auto;margin:0}
+.checks{display:flex;flex-direction:column;gap:2px}
+.checks .check{min-height:22px}
 .paso{display:flex;align-items:center;gap:8px;font-size:15px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .paso:first-child{margin-top:0;padding-top:0;border-top:0}
 .paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
@@ -77,8 +79,10 @@ input:focus,select:focus{border-color:var(--accent)}
             <option value="FISERV">FISERV</option>
           </select>
         </div>
-        <label class="check" id="v101Field"><input type="checkbox" id="v101" title="Solo para FISERV"> Integración DX8000</label>
-        <label class="check" id="logField"><input type="checkbox" id="log"> Log=1 (solo si se necesita)</label>
+        <div class="checks">
+          <label class="check" id="v101Field"><input type="checkbox" id="v101" title="Solo para FISERV"> Integración DX8000</label>
+          <label class="check" id="logField"><input type="checkbox" id="log"> Log=1 (solo si se necesita)</label>
+        </div>
       </div>
       <h2 class="paso"><span>2</span> Datos del POS</h2>
       <div class="row">
