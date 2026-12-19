@@ -24,7 +24,9 @@ label{font-size:13px;color:var(--muted)}
 .row.dos{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
 .check input{width:auto;margin:0}
-.checks{display:flex;flex-wrap:wrap;gap:6px 24px;margin-bottom:10px}
+.paso{display:flex;align-items:center;gap:8px;font-size:15px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.paso:first-child{margin-top:0;padding-top:0;border-top:0}
+.paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
 .check:has(input:disabled){opacity:.5;cursor:default}
 [hidden]{display:none!important}
 input,select{background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:100%;min-width:0;outline:none}
@@ -65,11 +67,7 @@ input:focus,select:focus{border-color:var(--accent)}
     </header>
 
     <form id="posForm" autocomplete="off">
-      <!-- Checks siempre arriba. Integración DX8000 (solo FISERV): sin PROV ni PedirCuotas; FISERV sin el check es la API POSLINK -->
-      <div class="checks">
-        <label class="check" id="v101Field"><input type="checkbox" id="v101"> Integración DX8000 (solo FISERV)</label>
-        <label class="check" id="logField"><input type="checkbox" id="log"> Log=1 (solo si se necesita)</label>
-      </div>
+      <h2 class="paso"><span>1</span> Elegí el proveedor</h2>
       <div class="row">
         <div class="field">
           <label for="prov">Proveedor (PROV)</label>
@@ -78,6 +76,11 @@ input:focus,select:focus{border-color:var(--accent)}
             <option value="FISERV">FISERV</option>
           </select>
         </div>
+        <label class="check" id="v101Field"><input type="checkbox" id="v101" title="Solo para FISERV"> Integración DX8000</label>
+        <label class="check" id="logField"><input type="checkbox" id="log"> Log=1 (solo si se necesita)</label>
+      </div>
+      <h2 class="paso"><span>2</span> Datos del POS</h2>
+      <div class="row">
         <div class="field">
           <label for="posId">PosID</label>
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
@@ -87,13 +90,13 @@ input:focus,select:focus{border-color:var(--accent)}
           <input type="text" id="clientApp" placeholder="1" value="1">
         </div>
       </div>
-
       <div class="row dos">
-      <div class="field">
+        <div class="field">
         <label for="systemId">SystemID</label>
         <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
       </div>
-
+      </div>
+      <h2 class="paso"><span>3</span> Devolución de impuestos</h2>
       <div class="field">
         <div class="label-with-action">
           <label for="taxRefound">TaxRefound</label>
@@ -101,8 +104,22 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
         <select id="taxRefound"></select>
       </div>
-      </div>
+      <!-- Tabla de referencia desplegable (cerrada por defecto) -->
+      <details class="tax-details" open>
+        <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
+        <table class="tax-table">
+          <thead>
+            <tr>
+              <th id="thCode" style="width: 50px;">Valor</th>
+              <th>Descripción</th>
+              <th style="width: 55px;">Ley</th>
+            </tr>
+          </thead>
+          <tbody id="taxTableBody"></tbody>
+        </table>
+      </details>
 
+      <h2 class="paso"><span>4</span> Opciones</h2>
       <div class="row">
         <div class="field">
           <label for="production">Production</label>
@@ -136,22 +153,7 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
       </div>
 
-      <!-- Tabla de referencia desplegable (cerrada por defecto) -->
-      <details class="tax-details" open>
-        <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
-        <table class="tax-table">
-          <thead>
-            <tr>
-              <th id="thCode" style="width: 50px;">Valor</th>
-              <th>Descripción</th>
-              <th style="width: 55px;">Ley</th>
-            </tr>
-          </thead>
-          <tbody id="taxTableBody"></tbody>
-        </table>
-      </details>
-
-      <!-- Output Section -->
+      <h2 class="paso"><span>5</span> Copiá la cadena</h2>
       <div class="result-box">
         <span class="result-label">Cadena generada:</span>
         <div id="output" class="result-text" title="Clic para seleccionar"></div>
