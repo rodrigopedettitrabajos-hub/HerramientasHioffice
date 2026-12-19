@@ -30,7 +30,7 @@ label{font-size:13px;color:var(--muted)}
 .check input{width:auto;margin:0;min-height:0}
 .checks{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line);padding-left:16px}
 .checks .check{min-height:22px}
-.paso{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0 -2px;padding-top:10px;border-top:1px solid var(--line)}
+.paso{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0 4px;padding-top:10px;border-top:1px solid var(--line)}
 .paso:first-child{margin-top:0;padding-top:0;border-top:0}
 .paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
 .check:has(input:disabled){opacity:.5;cursor:default}
@@ -58,11 +58,11 @@ input:focus,select:focus{border-color:var(--accent)}
 .btn-tour{animation:tourGlow 2.4s ease-in-out infinite}
 @keyframes tourGlow{0%,100%{box-shadow:0 0 4px 0 color-mix(in srgb,var(--accent) 35%,transparent)}50%{box-shadow:0 0 14px 3px color-mix(in srgb,var(--accent) 60%,transparent)}}
 @media (prefers-reduced-motion:reduce){.btn-tour{animation:none;box-shadow:0 0 10px 1px color-mix(in srgb,var(--accent) 45%,transparent)}}
-.tour-on{outline:2px solid var(--accent);outline-offset:5px;border-radius:6px;position:relative;z-index:5}
+.tour-on{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px;position:relative;z-index:5}
 .tour-on.anim{animation:tourMarca .35s ease-out}
 .tour-pop.anim{animation:tourEntra .25s cubic-bezier(.2,.8,.2,1)}
 @keyframes tourEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes tourMarca{from{outline-color:transparent;outline-offset:12px}to{outline-color:var(--accent);outline-offset:5px}}
+@keyframes tourMarca{from{outline-color:transparent;outline-offset:12px}to{outline-color:var(--accent);outline-offset:3px}}
 @media (prefers-reduced-motion:reduce){.tour-on.anim,.tour-pop.anim{animation:none}}
 .tour-pop{position:absolute;z-index:20;width:min(340px,calc(100vw - 24px));background:var(--card);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px}
 .tour-pop b{display:block;margin-bottom:4px;color:var(--accent)}
@@ -515,7 +515,8 @@ input:focus,select:focus{border-color:var(--accent)}
     el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const r = el.getBoundingClientRect();
     pop.style.left = Math.max(12, Math.min(r.left, document.documentElement.clientWidth - pop.offsetWidth - 12)) + scrollX + 'px';
-    pop.style.top = r.bottom + scrollY + 12 + 'px';
+    // el último paso va arriba para no tapar «Copiar al portapapeles»
+    pop.style.top = (n === PASOS.length - 1 ? r.top - pop.offsetHeight - 12 : r.bottom + 12) + scrollY + 'px';
     nav.querySelector('.sig').focus({ preventScroll: true });
   };
   document.getElementById('btnTour').addEventListener('click', () => mostrar(0));
