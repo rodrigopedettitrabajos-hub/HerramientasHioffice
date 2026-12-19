@@ -33,7 +33,7 @@ label{font-size:13px;color:var(--muted)}
 .paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
 .check:has(input:disabled){opacity:.5;cursor:default}
 .ayuda{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:var(--chip);color:var(--accent);font-size:11px;font-weight:700;cursor:help;vertical-align:1px}
-.ayuda-pop{position:absolute;z-index:10;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ayuda-pop{white-space:pre-line;line-height:1.5;position:absolute;z-index:10;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 [hidden]{display:none!important}
 input,select{min-height:38px;background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:100%;min-width:0;outline:none}
 select{text-overflow:ellipsis}
@@ -105,14 +105,14 @@ input:focus,select:focus{border-color:var(--accent)}
       <h2 class="paso"><span>3</span> Opciones</h2>
       <div class="row">
         <div class="field">
-          <label for="production">Production <span class="ayuda" tabindex="0" title="Decide si el POS tiene uso real o es de pruebas. true: producción real. false: testing.">?</span></label>
+          <label for="production">Production <span class="ayuda" tabindex="0" title="Si el POS es de uso real o de pruebas:&#10;true = producción real&#10;false = testing">?</span></label>
           <select id="production">
             <option value="true" selected>true</option>
             <option value="false">false</option>
           </select>
         </div>
         <div class="field" id="promoField">
-          <label for="promo">Promo <span class="ayuda" tabindex="0" title="Qué promos de ITAÚ acepta. false: ninguna. true: todas. 15: solo 15%. 20: solo 20%. 25: solo 25%. Aplica para POS RESONET.">?</span></label>
+          <label for="promo">Promo <span class="ayuda" tabindex="0" title="Qué promos de ITAÚ acepta (solo POS RESONET):&#10;false = ninguna&#10;true = todas&#10;15 = solo 15%&#10;20 = solo 20%&#10;25 = solo 25%">?</span></label>
           <select id="promo">
             <option value="false" selected>false</option>
             <option value="true">true</option>
@@ -122,14 +122,14 @@ input:focus,select:focus{border-color:var(--accent)}
           </select>
         </div>
         <div class="field" id="cuotasField">
-          <label for="cuotas">PedirCuotas <span class="ayuda" tabindex="0" title="Si acepta cuotas. También lo tiene que configurar el proveedor del POS.">?</span></label>
+          <label for="cuotas">PedirCuotas <span class="ayuda" tabindex="0" title="Si acepta cuotas:&#10;true = sí&#10;false = no&#10;También lo tiene que configurar el proveedor del POS.">?</span></label>
           <select id="cuotas">
             <option value="false" selected>false</option>
             <option value="true">true</option>
           </select>
         </div>
         <div class="field" id="printField">
-          <label for="print">Print <span class="ayuda" tabindex="0" title="Qué se imprime. 1: solo copia de cliente. 2: copia de cliente y de comercio. 0: no se imprime. Ausente: no va en la cadena.">?</span></label>
+          <label for="print">Print <span class="ayuda" tabindex="0" title="Qué se imprime:&#10;Ausente = no va en la cadena&#10;0 = no se imprime&#10;1 = solo copia de cliente&#10;2 = copia de cliente y de comercio">?</span></label>
           <select id="print">
             <option value="">Ausente (No imprime)</option>
             <option value="0">0 - No se imprime</option>
