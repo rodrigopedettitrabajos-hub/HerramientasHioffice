@@ -53,6 +53,16 @@ input:focus,select:focus{border-color:var(--accent)}
 .result-label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
 .result-text{font-size:14px;color:var(--text);word-break:break-all;user-select:all}
 .acciones{display:flex}
+.btn-tour{margin-left:auto;white-space:nowrap;flex:none;background:var(--chip);color:var(--accent);border:1px solid transparent;border-radius:999px;padding:6px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.btn-tour:hover,.btn-tour:focus-visible{border-color:var(--accent);outline:none}
+.tour-on{outline:2px solid var(--accent);outline-offset:5px;border-radius:6px;position:relative;z-index:5}
+.tour-pop{position:absolute;z-index:20;width:min(340px,calc(100vw - 24px));background:var(--card);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px}
+.tour-pop b{display:block;margin-bottom:4px;color:var(--accent)}
+.tour-p{margin:4px 0 0;line-height:1.45}
+.tour-pop .tour-nav{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tour-pop .tour-nav span{color:var(--muted);font-size:12px;margin-right:auto}
+.tour-pop button{background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.tour-pop button.sig{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .btn-primary{background:var(--accent);color:var(--accent-text);border:0;border-radius:7px;padding:10px 18px;font:600 15px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
 .btn-primary:hover{filter:brightness(1.08)}
 .btn-primary.copied{background:var(--ok);color:#fff}
@@ -72,6 +82,7 @@ input:focus,select:focus{border-color:var(--accent)}
         <h1>Configuración POS</h1>
         <p>Generador de cadena de conexión</p>
       </div>
+      <button type="button" id="btnTour" class="btn-tour">Cómo usar</button>
     </header>
 
     <form id="posForm" autocomplete="off">
@@ -114,7 +125,7 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
       </div>
       <h2 class="paso"><span>3</span> Opciones</h2>
-      <div class="row">
+      <div class="row" id="opcionesRow">
         <div class="field">
           <label for="production">Production <span class="ayuda" tabindex="0" title="Si el POS es de uso real o de pruebas:&#10;true = producción real&#10;false = testing">?</span></label>
           <select id="production">
@@ -448,6 +459,63 @@ input:focus,select:focus{border-color:var(--accent)}
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') pop.hidden = true;
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('ayuda')) { e.preventDefault(); e.target.click(); }
+  });
+}
+</script>
+<script>
+// Tutorial en la misma página: marca cada paso y explica qué hace
+{
+  const PASOS = [
+    ['.row.prov', '1. Elegí el proveedor',
+     'Define con qué procesadora trabaja el POS y, con eso, qué campos lleva la cadena.',
+     'RESONET o FISERV. Con FISERV, marcá «Integración DX8000» si el POS es un DX8000; sin el check se arma la cadena de la API POSLINK. «Log=1» solo si se necesita.'],
+    ['#datosRow', '2. Datos del POS', 'Identifican el POS y el sistema en la cadena.',
+     'PosID: el número del POS (ej. 57002166). SystemID: el UUID del sistema. Con RESONET también van Branch, UserID y ClientApp (por defecto 1). FISERV solo pide PosID y SystemID.'],
+    ['#opcionesRow', '3. Opciones', 'Ajustan cómo trabaja el POS.',
+     'Production: true en uso real, false en pruebas. Promo (RESONET): qué promos de ITAÚ acepta. PedirCuotas: si acepta cuotas. Print: qué copias imprime. Tocá el «?» de cada una para ver sus valores.'],
+    ['#taxRefound', '4. Devolución de impuestos', 'Indica qué ley de devolución de impuestos aplica el POS.',
+     'Elegí la ley en la lista (por ejemplo 1: Devolución IVA, Ley 19.210). «Tabla de Leyes» muestra todas.'],
+    ['.result-box', '5. Copiá la cadena', 'Es el resultado: la cadena de conexión armada con todo lo anterior.',
+     'Se actualiza sola mientras completás. Copiala con «Copiar al portapapeles».'],
+  ];
+  const pop = document.createElement('div');
+  pop.className = 'tour-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
+  document.body.appendChild(pop);
+  let i = -1, marcado = null;
+  const cerrar = () => { pop.hidden = true; marcado?.classList.remove('tour-on'); marcado = null; i = -1; };
+  const mostrar = n => {
+    marcado?.classList.remove('tour-on');
+    i = n;
+    const [sel, titulo, hace, va] = PASOS[n];
+    let el = document.querySelector(sel);
+    if (sel === '#taxRefound') el = el.closest('.field');
+    marcado = el; el.classList.add('tour-on');
+    pop.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = titulo;
+    const t = document.createElement('div');
+    for (const [et, tx] of [['Qué hace: ', hace], ['Qué va: ', va]]) { const d = document.createElement('p'); d.className = 'tour-p'; const e = document.createElement('strong'); e.textContent = et; d.append(e, tx); t.append(d); }
+    const nav = document.createElement('div'); nav.className = 'tour-nav';
+    const cont = document.createElement('span'); cont.textContent = (n + 1) + ' de ' + PASOS.length;
+    const btn = (txt, cls, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; if (cls) x.className = cls; x.onclick = fn; return x; };
+    nav.append(cont);
+    if (n > 0) nav.append(btn('Anterior', '', () => mostrar(n - 1)));
+    nav.append(n < PASOS.length - 1 ? btn('Siguiente', 'sig', () => mostrar(n + 1)) : btn('Listo', 'sig', cerrar));
+    nav.append(btn('✕', '', cerrar)); nav.lastChild.title = 'Cerrar'; nav.lastChild.setAttribute('aria-label', 'Cerrar tutorial');
+    pop.append(b, t, nav);
+    pop.hidden = false;
+    el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const r = el.getBoundingClientRect();
+    pop.style.left = Math.max(12, Math.min(r.left, document.documentElement.clientWidth - pop.offsetWidth - 12)) + scrollX + 'px';
+    pop.style.top = r.bottom + scrollY + 12 + 'px';
+    nav.querySelector('.sig').focus({ preventScroll: true });
+  };
+  document.getElementById('btnTour').addEventListener('click', () => mostrar(0));
+  addEventListener('resize', () => { if (i >= 0) mostrar(i); });
+  document.addEventListener('keydown', e => {
+    if (i < 0) return;
+    if (e.key === 'Escape') cerrar();
+    else if (e.key === 'ArrowRight' && i < PASOS.length - 1) mostrar(i + 1);
+    else if (e.key === 'ArrowLeft' && i > 0) mostrar(i - 1);
   });
 }
 </script>
