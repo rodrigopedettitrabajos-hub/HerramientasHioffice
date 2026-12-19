@@ -22,8 +22,8 @@ label{font-size:13px;color:var(--muted)}
 .label-with-action{display:flex;justify-content:space-between;align-items:center}
 .badge{font-size:12px;background:var(--chip);color:var(--accent);padding:0 8px;border-radius:999px;font-weight:600}
 .row.prov{grid-template-columns:minmax(150px,240px) auto;justify-content:start;gap:16px}
-.row.datos{grid-template-columns:minmax(110px,1fr) minmax(70px,.5fr) minmax(250px,2.2fr)}
-@media (max-width:560px){.row.prov{grid-template-columns:1fr}.row.prov .checks{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:6px}.row.datos{grid-template-columns:1fr 1fr}.row.datos .field:last-child{grid-column:1/-1}}
+.row.datos{grid-template-columns:minmax(110px,1fr) minmax(250px,2.2fr) minmax(70px,.5fr)}
+@media (max-width:560px){.row.prov{grid-template-columns:1fr}.row.prov .checks{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:6px}.row.datos{grid-template-columns:1fr 1fr}.row.datos .field:nth-child(2){grid-column:1/-1;order:3}}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
 .check input{width:auto;margin:0;min-height:0}
 .checks{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line);padding-left:16px}
@@ -94,12 +94,12 @@ input:focus,select:focus{border-color:var(--accent)}
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
         </div>
         <div class="field">
-          <label for="clientApp">ClientApp</label>
-          <input type="text" id="clientApp" placeholder="1" value="1">
-        </div>
-        <div class="field">
           <label for="systemId">SystemID</label>
           <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
+        </div>
+        <div class="field">
+          <label for="clientApp">ClientApp</label>
+          <input type="text" id="clientApp" placeholder="1" value="1">
         </div>
       </div>
       <h2 class="paso"><span>3</span> Opciones</h2>
