@@ -24,6 +24,10 @@ label{font-size:13px;color:var(--muted)}
 .row.dos{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
 .check input{width:auto;margin:0}
+.paso{display:flex;align-items:center;gap:8px;font-size:15px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.paso:first-child{margin-top:0;padding-top:0;border-top:0}
+.paso span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:13px;display:flex;align-items:center;justify-content:center}
+.check:has(input:disabled){opacity:.5;cursor:default}
 [hidden]{display:none!important}
 input,select{background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit;width:100%;min-width:0;outline:none}
 select{text-overflow:ellipsis}
@@ -63,6 +67,7 @@ input:focus,select:focus{border-color:var(--accent)}
     </header>
 
     <form id="posForm" autocomplete="off">
+      <h2 class="paso"><span>1</span> Elegí el proveedor</h2>
       <div class="row">
         <div class="field">
           <label for="prov">Proveedor (PROV)</label>
@@ -71,8 +76,11 @@ input:focus,select:focus{border-color:var(--accent)}
             <option value="FISERV">FISERV</option>
           </select>
         </div>
-        <!-- FISERV: TaxRefund, Print y Log opcional, sin Promo. Con Integración DX8000 va sin PROV ni PedirCuotas; sin el check es la API POSLINK -->
-        <label class="check" id="v101Field"><input type="checkbox" id="v101"> Integración DX8000</label>
+        <label class="check" id="v101Field"><input type="checkbox" id="v101" title="Solo para FISERV"> Integración DX8000</label>
+        <label class="check" id="logField"><input type="checkbox" id="log"> Log=1 (solo si se necesita)</label>
+      </div>
+      <h2 class="paso"><span>2</span> Datos del POS</h2>
+      <div class="row">
         <div class="field">
           <label for="posId">PosID</label>
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
@@ -82,13 +90,13 @@ input:focus,select:focus{border-color:var(--accent)}
           <input type="text" id="clientApp" placeholder="1" value="1">
         </div>
       </div>
-
       <div class="row dos">
-      <div class="field">
+        <div class="field">
         <label for="systemId">SystemID</label>
         <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
       </div>
-
+      </div>
+      <h2 class="paso"><span>3</span> Devolución de impuestos</h2>
       <div class="field">
         <div class="label-with-action">
           <label for="taxRefound">TaxRefound</label>
@@ -96,42 +104,6 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
         <select id="taxRefound"></select>
       </div>
-      </div>
-
-      <div class="row">
-        <div class="field">
-          <label for="production">Production</label>
-          <select id="production">
-            <option value="true" selected>true</option>
-            <option value="false">false</option>
-          </select>
-        </div>
-        <div class="field" id="promoField">
-          <label for="promo">Promo</label>
-          <select id="promo">
-            <option value="false" selected>false</option>
-            <option value="true">true</option>
-          </select>
-        </div>
-        <div class="field" id="cuotasField" hidden>
-          <label for="cuotas">PedirCuotas</label>
-          <select id="cuotas">
-            <option value="false" selected>false</option>
-            <option value="true">true</option>
-          </select>
-        </div>
-        <label class="check" id="logField" hidden><input type="checkbox" id="log"> Log=1 (solo si se necesita)</label>
-        <div class="field" id="printField" hidden>
-          <label for="print">Print</label>
-          <select id="print">
-            <option value="">ausente (no se imprime)</option>
-            <option value="0">0 - No se imprime</option>
-            <option value="1">1 - Solo copia de cliente</option>
-            <option value="2">2 - Copia de cliente y comercio</option>
-          </select>
-        </div>
-      </div>
-
       <!-- Tabla de referencia desplegable (cerrada por defecto) -->
       <details class="tax-details" open>
         <summary id="taxDetailsSummary">Tabla de Leyes (RESONET)</summary>
@@ -147,7 +119,41 @@ input:focus,select:focus{border-color:var(--accent)}
         </table>
       </details>
 
-      <!-- Output Section -->
+      <h2 class="paso"><span>4</span> Opciones</h2>
+      <div class="row">
+        <div class="field">
+          <label for="production">Production</label>
+          <select id="production">
+            <option value="true" selected>true</option>
+            <option value="false">false</option>
+          </select>
+        </div>
+        <div class="field" id="promoField">
+          <label for="promo">Promo</label>
+          <select id="promo">
+            <option value="false" selected>false</option>
+            <option value="true">true</option>
+          </select>
+        </div>
+        <div class="field" id="cuotasField">
+          <label for="cuotas">PedirCuotas</label>
+          <select id="cuotas">
+            <option value="false" selected>false</option>
+            <option value="true">true</option>
+          </select>
+        </div>
+        <div class="field" id="printField">
+          <label for="print">Print</label>
+          <select id="print">
+            <option value="">ausente (no se imprime)</option>
+            <option value="0">0 - No se imprime</option>
+            <option value="1">1 - Solo copia de cliente</option>
+            <option value="2">2 - Copia de cliente y comercio</option>
+          </select>
+        </div>
+      </div>
+
+      <h2 class="paso"><span>5</span> Copiá la cadena</h2>
       <div class="result-box">
         <span class="result-label">Cadena generada:</span>
         <div id="output" class="result-text" title="Clic para seleccionar"></div>
@@ -272,16 +278,15 @@ input:focus,select:focus{border-color:var(--accent)}
     // Formato exacto:
     // PosID=57002166;Branch=1;UserID=1;SystemID=279658f7-143d-4c87-b354-810df640d850;TaxRefound=1;ClientApp=1;Production=true;PROV=RESONET;Promo=false
     const fiserv = prov === 'FISERV', v101 = fiserv && v101El.checked, print = printEl.value, cuotas = cuotasEl.value;   // Integración DX8000 sólo existe para FISERV
-    document.getElementById('v101Field').hidden = !fiserv;
-    document.getElementById('printField').hidden = !fiserv;
-    document.getElementById('logField').hidden = !fiserv;
+    v101El.disabled = !fiserv;
     document.getElementById('promoField').hidden = fiserv;
-    document.getElementById('cuotasField').hidden = !fiserv || v101;
+    document.getElementById('cuotasField').hidden = v101;
+    const extra = (logEl.checked ? ';Log=1' : '') + (print ? `;Print=${print}` : '');   // Log y Print opcionales, para todos
     // DX8000:  PosID=...;TaxRefund=4;ClientApp=1;Production=true;Log=1;Print=1
     // POSLINK: PosID=...;TaxRefund=1;ClientApp=1;Production=true;PROV=FISERV;PedirCuotas=false;Log=1;Print=2  (Log y Print opcionales)
     const result = fiserv
-      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=${clientApp};Production=${production}` + (v101 ? '' : `;PROV=FISERV;PedirCuotas=${cuotas}`) + (logEl.checked ? ';Log=1' : '') + (print ? `;Print=${print}` : '')
-      : `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo}`;
+      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=${clientApp};Production=${production}` + (v101 ? '' : `;PROV=FISERV;PedirCuotas=${cuotas}`) + extra
+      : `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo};PedirCuotas=${cuotas}` + extra;
     outputEl.textContent = result;
 
     // Guardar estado
