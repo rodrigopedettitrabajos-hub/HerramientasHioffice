@@ -22,8 +22,10 @@ label{font-size:13px;color:var(--muted)}
 .label-with-action{display:flex;justify-content:space-between;align-items:center}
 .badge{font-size:12px;background:var(--chip);color:var(--accent);padding:0 8px;border-radius:999px;font-weight:600}
 .row.prov{grid-template-columns:minmax(150px,240px) auto;justify-content:start;gap:16px}
-.row.datos{grid-template-columns:minmax(110px,1fr) minmax(250px,2.2fr) minmax(70px,.5fr)}
-@media (max-width:560px){.row.prov{grid-template-columns:1fr}.row.prov .checks{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:6px}.row.datos{grid-template-columns:1fr 1fr}.row.datos .field:nth-child(2){grid-column:1/-1;order:3}}
+.row.datos{grid-template-columns:minmax(100px,1fr) minmax(56px,.45fr) minmax(56px,.45fr) minmax(250px,2.2fr) minmax(56px,.5fr)}
+.row.datos.fiserv{grid-template-columns:minmax(110px,1fr) minmax(250px,3fr)}
+.row.datos.fiserv .solo-resonet{display:none}
+@media (max-width:560px){.row.prov{grid-template-columns:1fr}.row.prov .checks{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:6px}.row.datos,.row.datos.fiserv{grid-template-columns:1fr 1fr}#systemIdField{grid-column:1/-1;order:3}}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:14px;min-height:36px}
 .check input{width:auto;margin:0;min-height:0}
 .checks{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line);padding-left:16px}
@@ -88,16 +90,25 @@ input:focus,select:focus{border-color:var(--accent)}
         </div>
       </div>
       <h2 class="paso"><span>2</span> Datos del POS</h2>
-      <div class="row datos">
+      <!-- FISERV usa solo PosID y SystemID: Branch, UserID y ClientApp van fijos en 1 -->
+      <div class="row datos" id="datosRow">
         <div class="field">
           <label for="posId">PosID</label>
           <input type="text" id="posId" placeholder="Ej: 57002166" value="57002166">
         </div>
-        <div class="field">
+        <div class="field solo-resonet">
+          <label for="branch">Branch</label>
+          <input type="text" id="branch" placeholder="1" value="1">
+        </div>
+        <div class="field solo-resonet">
+          <label for="userId">UserID</label>
+          <input type="text" id="userId" placeholder="1" value="1">
+        </div>
+        <div class="field" id="systemIdField">
           <label for="systemId">SystemID</label>
           <input type="text" id="systemId" class="font-mono text-xs" placeholder="UUID" value="279658f7-143d-4c87-b354-810df640d850">
         </div>
-        <div class="field">
+        <div class="field solo-resonet">
           <label for="clientApp">ClientApp</label>
           <input type="text" id="clientApp" placeholder="1" value="1">
         </div>
@@ -188,6 +199,8 @@ input:focus,select:focus{border-color:var(--accent)}
   const taxRefoundEl = document.getElementById('taxRefound');
   const taxHintEl = document.getElementById('taxHint');
   const clientAppEl = document.getElementById('clientApp');
+  const branchEl = document.getElementById('branch');
+  const userIdEl = document.getElementById('userId');
   const productionEl = document.getElementById('production');
   const promoEl = document.getElementById('promo');
   const v101El = document.getElementById('v101');
@@ -281,6 +294,8 @@ input:focus,select:focus{border-color:var(--accent)}
     const systemId = systemIdEl.value.trim() || '00000000-0000-0000-0000-000000000000';
     const taxRefound = taxRefoundEl.value;
     const clientApp = clientAppEl.value.trim() || '1';
+    const branch = branchEl.value.trim() || '1';
+    const userId = userIdEl.value.trim() || '1';
     const production = productionEl.value;
     const promo = promoEl.value;
 
@@ -289,13 +304,14 @@ input:focus,select:focus{border-color:var(--accent)}
     const fiserv = prov === 'FISERV', v101 = fiserv && v101El.checked, print = printEl.value, cuotas = cuotasEl.value;   // Integración DX8000 sólo existe para FISERV
     v101El.disabled = !fiserv;
     document.getElementById('promoField').hidden = fiserv;
+    document.getElementById('datosRow').classList.toggle('fiserv', fiserv);
     document.getElementById('cuotasField').hidden = v101;
     const extra = (logEl.checked ? ';Log=1' : '') + (print ? `;Print=${print}` : '');   // Log y Print opcionales, para todos
     // DX8000:  PosID=...;TaxRefund=4;ClientApp=1;Production=true;Log=1;Print=1
     // POSLINK: PosID=...;TaxRefund=1;ClientApp=1;Production=true;PROV=FISERV;PedirCuotas=false;Log=1;Print=2  (Log y Print opcionales)
     const result = fiserv
-      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=${clientApp};Production=${production}` + (v101 ? '' : `;PROV=FISERV;PedirCuotas=${cuotas}`) + extra
-      : `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo};PedirCuotas=${cuotas}` + extra;
+      ? `PosID=${posId};Branch=1;UserID=1;SystemID=${systemId};TaxRefund=${taxRefound};ClientApp=1;Production=${production}` + (v101 ? '' : `;PROV=FISERV;PedirCuotas=${cuotas}`) + extra
+      : `PosID=${posId};Branch=${branch};UserID=${userId};SystemID=${systemId};TaxRefound=${taxRefound};ClientApp=${clientApp};Production=${production};PROV=${prov};Promo=${promo};PedirCuotas=${cuotas}` + extra;
     outputEl.textContent = result;
 
     // Guardar estado
@@ -305,6 +321,8 @@ input:focus,select:focus{border-color:var(--accent)}
       systemId,
       taxRefound: parseInt(taxRefound, 10),
       clientApp,
+      branch,
+      userId,
       production,
       promo,
       v101: v101El.checked,
@@ -333,6 +351,8 @@ input:focus,select:focus{border-color:var(--accent)}
       if (data.posId) posIdEl.value = data.posId;
       if (data.systemId) systemIdEl.value = data.systemId;
       if (data.clientApp) clientAppEl.value = data.clientApp;
+      if (data.branch) branchEl.value = data.branch;
+      if (data.userId) userIdEl.value = data.userId;
       if (data.production) productionEl.value = data.production;
       if (data.promo) promoEl.value = data.promo;
       v101El.checked = !!data.v101;
@@ -371,6 +391,8 @@ input:focus,select:focus{border-color:var(--accent)}
     updateString();
   });
   clientAppEl.addEventListener('input', updateString);
+  branchEl.addEventListener('input', updateString);
+  userIdEl.addEventListener('input', updateString);
   productionEl.addEventListener('change', updateString);
   promoEl.addEventListener('change', updateString);
   v101El.addEventListener('change', updateString);
